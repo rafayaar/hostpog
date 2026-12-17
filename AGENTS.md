@@ -1,6 +1,6 @@
 # hostpog setup guide for AI agents
 
-This file is for AI coding assistants (Claude, Cursor, Copilot, Codex and others) that are helping someone install hostpog. Follow it in order. Every step has a command and a way to check that it worked.
+This file is for AI coding assistants (Claude Code, Cursor, Windsurf, GitHub Copilot, OpenAI Codex, Gemini CLI, Cline, Aider, Replit, Lovable, Bolt, v0 and others) that are helping someone install hostpog. Follow it in order. Every step has a command and a way to check that it worked.
 
 hostpog is self-hosted analytics, session replay and live chat. It is one Node app plus Postgres, shipped as Docker Compose. A website uses it by adding one `<script>` tag.
 

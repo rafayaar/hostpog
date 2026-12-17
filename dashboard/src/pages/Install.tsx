@@ -148,7 +148,7 @@ function AiInstall({ origin, projectKey, project }: { origin: string; projectKey
         <div className="flex-1 min-w-0">
           <div className="text-[14.5px] font-semibold">Install with your AI assistant</div>
           <div className="text-[13px] text-muted mt-0.5 leading-relaxed">
-            Copy this prompt into Claude Code, Cursor, Copilot or any coding agent working in your website's repo. It has your script tag and key, where to add it, where not to, and how to check it worked.
+            Copy this prompt into Claude Code, Cursor, Windsurf, GitHub Copilot, Codex, Gemini CLI, Lovable, Replit or any coding agent working in your website's repo. It has your script tag and key, where to add it, where not to, and how to check it worked.
           </div>
           <div className="flex gap-2 mt-3">
             <CopyButton text={prompt} label="Copy prompt" className="!h-8 !px-3 !text-[13px]" />

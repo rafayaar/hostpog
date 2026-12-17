@@ -153,7 +153,16 @@ Visits and chats from `xyz.com` now show up at `admin-chat.xyz.com`, on your lap
 
 ## Set up with an AI assistant
 
-Using Claude, Cursor, Copilot or another coding assistant? Paste this:
+It works with any AI coding tool that can read a web page and run commands:
+
+| | |
+| --- | --- |
+| **Editors** | Cursor, Windsurf, GitHub Copilot (VS Code), JetBrains AI Assistant, Zed, Cline, Roo Code, Continue |
+| **Terminal agents** | Claude Code, OpenAI Codex CLI, Gemini CLI, Aider, Amp, Goose |
+| **Chat apps** | Claude, ChatGPT, Gemini, Copilot, DeepSeek, Mistral Le Chat, Perplexity |
+| **App builders** | Replit, Lovable, Bolt.new, v0, Firebase Studio |
+
+Paste this into your tool:
 
 ```text
 Install hostpog for me by following https://github.com/rafayaar/hostpog/blob/main/AGENTS.md
