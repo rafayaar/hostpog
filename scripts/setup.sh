@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Creates .env with fresh secrets. Safe to run again: it never overwrites an existing .env.
+# Optional: hostpog runs without a .env. This creates one with fresh secrets
+# (for a random database password). Safe to run again: it never overwrites an existing .env.
 set -e
 cd "$(dirname "$0")/.."
 if [ -f .env ]; then

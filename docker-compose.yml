@@ -1,5 +1,6 @@
 # hostpog: analytics, session replay and live chat.
 # Start everything:  docker compose up -d   then open http://localhost:8080
+# No .env needed. Create one only to override the defaults (see .env.example).
 services:
   db:
     image: postgres:16-alpine
@@ -25,7 +26,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgres://hostpog:${POSTGRES_PASSWORD:-hostpog}@db:5432/hostpog
-      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (run ./scripts/setup.sh)}
+      # Optional. Left empty, hostpog generates a key on first start and keeps it in the database.
+      SECRET_KEY: ${SECRET_KEY:-}
       RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
       NODE_ENV: production
     ports:

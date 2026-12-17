@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { config } from './config.js';
 
@@ -129,6 +130,12 @@ const migrations: string[] = [
   );
   create index messages_conversation on messages (conversation_id, created_at);
   `,
+  `
+  create table instance_settings (
+    key text primary key,
+    value text not null
+  );
+  `,
 ];
 
 export async function migrate() {
@@ -167,4 +174,14 @@ export async function waitForDb(retries = 30) {
       await new Promise((r) => setTimeout(r, 1000));
     }
   }
+}
+
+// Without SECRET_KEY in the environment, generate one on first start and keep it in the
+// database, so `docker compose up -d` works with no setup and logins survive restarts.
+export async function ensureSecretKey() {
+  if (config.secretKey) return;
+  const fresh = randomBytes(48).toString('hex');
+  await q(`insert into instance_settings (key, value) values ('secret_key', $1) on conflict (key) do nothing`, [fresh]);
+  const row = await one<{ value: string }>(`select value from instance_settings where key = 'secret_key'`);
+  config.secretKey = row!.value;
 }

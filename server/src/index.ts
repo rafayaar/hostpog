@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
-import { migrate, pool, q, waitForDb } from './db.js';
+import { ensureSecretKey, migrate, pool, q, waitForDb } from './db.js';
 import publicRoutes from './routes/public.js';
 import accountRoutes from './routes/account.js';
 import analyticsRoutes from './routes/analytics.js';
@@ -78,6 +78,7 @@ app.setNotFoundHandler((req, reply) => {
 
 await waitForDb();
 await migrate();
+await ensureSecretKey();
 
 // Drop recordings past their retention window, once an hour.
 async function prune() {

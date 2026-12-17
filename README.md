@@ -46,7 +46,6 @@ You need Docker. Then:
 ```bash
 git clone https://github.com/rafayaar/hostpog.git
 cd hostpog
-./scripts/setup.sh        # writes .env with random secrets
 docker compose up -d
 ```
 
@@ -90,7 +89,6 @@ hostpog is one Node container plus Postgres, so it runs anywhere Docker does.
 
 ```bash
 git clone https://github.com/rafayaar/hostpog.git && cd hostpog
-./scripts/setup.sh
 echo "DOMAIN=hostpog.example.com" >> .env
 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 ```
@@ -103,15 +101,17 @@ The repo includes a `render.yaml` blueprint. In Render choose **New → Blueprin
 
 ### Railway, Fly.io and others
 
-Create a service from this repo (the `Dockerfile` is detected automatically), add a Postgres database, and set `DATABASE_URL` and `SECRET_KEY`. The app reads `PORT` from the platform.
+Create a service from this repo (the `Dockerfile` is detected automatically), add a Postgres database, and set `DATABASE_URL`. The app reads `PORT` from the platform.
 
 ## Configuration
 
+Nothing is required. To change a default, put it in a `.env` file next to `docker-compose.yml` (see `.env.example`) and run `docker compose up -d` again.
+
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `SECRET_KEY` | required | Signs login sessions. Use a long random string. |
+| `SECRET_KEY` | generated | Signs login sessions. Generated on first start and stored in the database unless you set it. |
 | `DATABASE_URL` | set by Compose | Postgres connection string. |
-| `POSTGRES_PASSWORD` | `hostpog` | Password for the bundled Postgres. |
+| `POSTGRES_PASSWORD` | `hostpog` | Password for the bundled Postgres, which isn't exposed outside Docker. `./scripts/setup.sh` writes a random one; set it before the first start. |
 | `PORT` | `8080` | Port the app listens on. |
 | `RECORDING_RETENTION_DAYS` | `30` | Recordings older than this are deleted hourly. `0` keeps them forever. |
 | `COOKIE_SECURE` | `auto` | `true` forces secure cookies, `auto` uses them on HTTPS. |

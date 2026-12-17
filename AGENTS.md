@@ -16,8 +16,8 @@ Don't ask for a password or secret: the setup script generates them.
 
 ## Rules
 
-- Never commit `.env`. It holds `SECRET_KEY` and the database password, and it is already in `.gitignore`.
-- Don't print the values in `.env` back to the user.
+- No `.env` is needed. hostpog generates its `SECRET_KEY` on first start and stores it in the database. Create `.env` only to change a default (see the configuration reference).
+- Never commit `.env` if one exists, and don't print its values back to the user. It is already in `.gitignore`.
 - The user creates their own dashboard account in the browser (step 3). Don't create it for them unless they ask, and never pick a password for them.
 - Prefer the commands below over guessing. If one fails, read the error and the troubleshooting table at the end before trying something else.
 
@@ -36,12 +36,9 @@ If Docker is missing, tell the user to install Docker Desktop (Mac or Windows) o
 ```bash
 git clone https://github.com/rafayaar/hostpog.git
 cd hostpog
-./scripts/setup.sh
 ```
 
-`setup.sh` creates `.env` with a random `SECRET_KEY` and `POSTGRES_PASSWORD`. If `.env` already exists, it leaves it alone. On Windows without a POSIX shell, copy `.env.example` to `.env` and set `SECRET_KEY` to a random string of 64 characters or more.
-
-Then pick one of the following.
+There is nothing to configure first: the login secret is generated on first start. Pick one of the following.
 
 **A. Local, to try it out**
 
@@ -64,7 +61,7 @@ The repo has a `render.yaml` blueprint. The user picks **New → Blueprint** in 
 
 **D. Railway, Fly.io or any platform that runs Docker**
 
-Deploy the repo's `Dockerfile`, add a Postgres database, and set two variables: `DATABASE_URL` (the database connection string) and `SECRET_KEY` (random, 64+ characters). The platform's `PORT` is picked up automatically.
+Deploy the repo's `Dockerfile`, add a Postgres database, and set `DATABASE_URL` (the database connection string). `SECRET_KEY` is optional: without it, one is generated and stored in the database. The platform's `PORT` is picked up automatically.
 
 ### Check that it's running
 
@@ -183,12 +180,12 @@ Database migrations run automatically when the app starts.
 
 ## Configuration reference
 
-All settings live in `.env`.
+All settings are optional. To change one, put it in a `.env` file next to `docker-compose.yml` (copy `.env.example`), then run `docker compose up -d` again.
 
 | Variable | Default | Notes |
 | --- | --- | --- |
-| `SECRET_KEY` | required | Signs dashboard logins. Changing it signs everyone out. |
-| `POSTGRES_PASSWORD` | `hostpog` | Bundled database password. Set it before the first start: changing it later needs a database reset. |
+| `SECRET_KEY` | generated | Signs dashboard logins. Generated on first start and kept in the database. Setting it yourself overrides that; changing it signs everyone out. |
+| `POSTGRES_PASSWORD` | `hostpog` | Bundled database password. The database isn't exposed outside Docker. To use a random one, run `./scripts/setup.sh` before the first start: changing it later needs a database reset. |
 | `PORT` | `8080` | Port published on the host. |
 | `RECORDING_RETENTION_DAYS` | `30` | Older recordings are deleted hourly. `0` keeps them forever. |
 | `DOMAIN` | none | Only for `docker-compose.https.yml`. |
@@ -199,7 +196,6 @@ All settings live in `.env`.
 
 | Symptom | Fix |
 | --- | --- |
-| `Set SECRET_KEY in .env` when starting | Run `./scripts/setup.sh`, or add `SECRET_KEY=...` to `.env`. |
 | Port 8080 already in use | Set `PORT=8090` (or any free port) in `.env`, then `docker compose up -d`. |
 | `waiting for postgres...` keeps repeating | Run `docker compose logs db`. If `POSTGRES_PASSWORD` changed after the first start, either restore the old value or reset the data with `docker compose down -v` (this deletes all hostpog data, so ask the user first). |
 | HTTPS certificate fails | DNS for `DOMAIN` must point at this server and ports 80/443 must be reachable. Check with `docker compose logs caddy`. |
