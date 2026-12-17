@@ -1,0 +1,21 @@
+# Adds automatic HTTPS with Caddy in front of hostpog.
+# Point your domain's DNS at this server, set DOMAIN in .env, then:
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN in .env, e.g. hostpog.example.com} --to app:8080
+    volumes:
+      - caddy_data:/data
+
+  app:
+    ports: !reset []
+
+volumes:
+  caddy_data:

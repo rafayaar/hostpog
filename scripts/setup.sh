@@ -12,8 +12,6 @@ cat > .env <<ENV
 SECRET_KEY=$(rand)
 POSTGRES_PASSWORD=$(rand | cut -c1-24)
 PORT=8080
-# Public address of this server, e.g. https://hostpog.example.com (used in install snippets)
-PUBLIC_URL=
 RECORDING_RETENTION_DAYS=30
 ENV
 echo "Created .env with fresh secrets."

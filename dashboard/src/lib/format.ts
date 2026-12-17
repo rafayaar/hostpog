@@ -66,7 +66,7 @@ export function visitorName(p: { person_name?: string | null; person_email?: str
   if (email) return email;
   let h = 0;
   for (const c of p.distinct_id || 'x') h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `${ADJ[h % ADJ.length]} ${NOUN[(h >> 5) % NOUN.length]}`;
+  return `${ADJ[h % ADJ.length]} ${NOUN[(h >>> 5) % NOUN.length]}`;
 }
 
 export function eventLabel(name: string) {

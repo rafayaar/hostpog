@@ -242,6 +242,11 @@ export class ChatWidget {
     ];
     this.agentReadAt = now;
     this.email = 'jamie@example.com';
+    if (this.w.emailCapture === 'before') {
+      // Show what a new visitor sees: the welcome message and the contact form.
+      this.messages = [];
+      this.email = null;
+    }
     this.loaded = true;
   }
 

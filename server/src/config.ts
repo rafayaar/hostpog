@@ -15,7 +15,6 @@ export const config = {
   host: env('HOST', '0.0.0.0')!,
   databaseUrl: env('DATABASE_URL', 'postgres://hostpog:hostpog@localhost:5432/hostpog')!,
   secretKey: secret || randomBytes(32).toString('hex'),
-  publicUrl: env('PUBLIC_URL'),
   cookieSecure: env('COOKIE_SECURE', 'auto'),
   recordingRetentionDays: Number(env('RECORDING_RETENTION_DAYS', '30')),
   isProd: env('NODE_ENV') === 'production',

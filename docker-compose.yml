@@ -26,7 +26,6 @@ services:
     environment:
       DATABASE_URL: postgres://hostpog:${POSTGRES_PASSWORD:-hostpog}@db:5432/hostpog
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (run ./scripts/setup.sh)}
-      PUBLIC_URL: ${PUBLIC_URL:-}
       RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
       NODE_ENV: production
     ports:

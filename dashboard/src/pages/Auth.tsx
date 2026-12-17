@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { api } from '../lib/api';
 import { Logo } from '../components/Logo';
 import { Button, Field, Input } from '../components/ui';
@@ -61,7 +60,7 @@ export default function Auth({ setup, onDone }: { setup: boolean; onDone: () => 
             )}
           </div>
           {error && <div className="mt-4 text-[13px] text-bad bg-bad-50 rounded-lg px-3 py-2">{error}</div>}
-          <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full mt-6 h-11" icon={!busy && <ArrowRight className="size-4" />}>
+          <Button variant="primary" size="lg" type="submit" loading={busy} className="w-full mt-6 h-11">
             {setup ? 'Create workspace' : 'Sign in'}
           </Button>
           {!setup && <p className="text-[12.5px] text-muted mt-5">Forgot your password? Ask the workspace owner to reset it from the Team page.</p>}
