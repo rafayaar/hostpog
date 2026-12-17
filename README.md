@@ -50,7 +50,7 @@ cd hostpog
 docker compose up -d
 ```
 
-Open http://localhost:8080, create your workspace, then open http://localhost:8080/demo. That demo site is already wired to your project, so you can click around, open the chat, and watch it all show up in the dashboard.
+Open http://localhost:8080, create your workspace, and copy your script tag from **Install & project**. Data starts showing up a few seconds after the first visit to a page with the tag.
 
 ## Add it to your site
 

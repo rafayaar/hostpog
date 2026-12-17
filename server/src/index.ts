@@ -3,11 +3,11 @@ import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import fstatic from '@fastify/static';
 import websocket from '@fastify/websocket';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { config } from './config.js';
-import { migrate, one, pool, q, waitForDb } from './db.js';
+import { migrate, pool, q, waitForDb } from './db.js';
 import publicRoutes from './routes/public.js';
 import accountRoutes from './routes/account.js';
 import analyticsRoutes from './routes/analytics.js';
@@ -59,15 +59,6 @@ await app.register(fstatic, {
   },
 });
 
-// A sample site wired to your first project, so you can try hostpog right after setup.
-const demoHtml = readFileSync(join(publicDir, 'demo.html'), 'utf8');
-async function demo(req: any, reply: any) {
-  const key = (req.query as any).key || (await one<{ public_key: string }>('select public_key from projects order by created_at limit 1'))?.public_key;
-  if (!key) return reply.redirect('/');
-  return reply.type('text/html').send(demoHtml.replace('__KEY__', String(key).replace(/[^\w-]/g, '')));
-}
-app.get('/demo', demo);
-app.get('/demo/*', demo);
 
 // Single-page dashboard: the root and unknown GETs serve its index.html.
 function sendApp(reply: any) {

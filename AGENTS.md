@@ -80,8 +80,6 @@ For a server, use `https://<domain>/health` instead.
 
 Tell the user to open the dashboard (`http://localhost:8080` or `https://<domain>`). The first visit shows **Set up your workspace**. They enter their name, email, a password and their website name. This creates the owner account and the first project.
 
-To check the whole flow right away, they can open `/demo` (for example `http://localhost:8080/demo`). It's a sample site already connected to their first project: clicking around and opening the chat there fills the dashboard with a replay, events and a conversation.
-
 ## 4. Add the script to the user's website
 
 The snippet is on the dashboard's **Install & project** page. It looks like this:

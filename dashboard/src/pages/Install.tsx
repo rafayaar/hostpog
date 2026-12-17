@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { CheckCircle2, CircleDashed, ExternalLink, Trash2 } from 'lucide-react';
+import { Bot, CheckCircle2, CircleDashed, Download, Trash2 } from 'lucide-react';
+import { aiInstallPrompt } from '../lib/aiPrompt';
 import { api } from '../lib/api';
 import { useApp, useAsync } from '../lib/store';
 import { timeAgo } from '../lib/format';
@@ -37,6 +38,8 @@ export default function Install() {
   return (
     <div className="max-w-[880px] mx-auto px-8 py-8">
       <PageHeader title="Install & project" sub="One script gives you analytics, session replay and the chat widget." />
+
+      <AiInstall origin={origin} projectKey={project.public_key} project={project.name} />
 
       <Card className="mb-4">
         <CardHeader
@@ -80,9 +83,6 @@ hostpog.reset()`}
           <div className="text-[14px] font-semibold">{lastEvent ? 'Installed and receiving data' : 'Waiting for the first event'}</div>
           <div className="text-[12.5px] text-muted">{lastEvent ? `Last event ${timeAgo(lastEvent.ts)} from ${lastEvent.url}` : 'Load a page with the script on it, then check again.'}</div>
         </div>
-        <a href="/demo" target="_blank">
-          <Button icon={<ExternalLink className="size-3.5" />}>Demo site</Button>
-        </a>
         <Button variant="dark" onClick={check.reload} loading={check.loading}>
           Check again
         </Button>
@@ -133,5 +133,49 @@ hostpog.reset()`}
         </div>
       </Card>
     </div>
+  );
+}
+
+function AiInstall({ origin, projectKey, project }: { origin: string; projectKey: string; project: string }) {
+  const [show, setShow] = useState(false);
+  const prompt = aiInstallPrompt({ origin, key: projectKey, project });
+  return (
+    <Card className="mb-4 overflow-hidden">
+      <div className="p-5 flex gap-4 items-start">
+        <div className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0">
+          <Bot className="size-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[14.5px] font-semibold">Install with your AI assistant</div>
+          <div className="text-[13px] text-muted mt-0.5 leading-relaxed">
+            Copy this prompt into Claude Code, Cursor, Copilot or any coding agent working in your website's repo. It has your script tag and key, where to add it, where not to, and how to check it worked.
+          </div>
+          <div className="flex gap-2 mt-3">
+            <CopyButton text={prompt} label="Copy prompt" className="!h-8 !px-3 !text-[13px]" />
+            <Button
+              size="sm"
+              className="!h-8"
+              icon={<Download className="size-3.5" />}
+              onClick={() => {
+                const url = URL.createObjectURL(new Blob([prompt], { type: 'text/markdown' }));
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'hostpog-install.md';
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            >
+              Download .md
+            </Button>
+            <Button size="sm" variant="ghost" className="!h-8" onClick={() => setShow((v) => !v)}>
+              {show ? 'Hide prompt' : 'Preview prompt'}
+            </Button>
+          </div>
+        </div>
+      </div>
+      {show && (
+        <pre className="border-t border-line-2 bg-canvas px-5 py-4 text-[12px] leading-relaxed font-mono text-ink-2 whitespace-pre-wrap max-h-[420px] overflow-y-auto scroll-thin fade-up">{prompt}</pre>
+      )}
+    </Card>
   );
 }

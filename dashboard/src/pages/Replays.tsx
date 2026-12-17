@@ -76,11 +76,7 @@ export default function Replays() {
           ))
         ) : !sessions.length ? (
           <Empty icon={<PlayCircle className="size-5" />} title="No sessions yet">
-            Recordings appear here a few seconds after someone visits a page with the hostpog script. Try the{' '}
-            <a href="/demo" target="_blank" className="text-brand font-medium">
-              demo site
-            </a>
-            .
+            Recordings appear here a few seconds after someone visits a page with the hostpog script. Add it from Install & project.
           </Empty>
         ) : (
           sessions.map((s) => (

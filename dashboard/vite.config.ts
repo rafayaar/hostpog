@@ -16,7 +16,6 @@ export default defineConfig(({ command }) => ({
       '/ws': { target: api, ws: true },
       '/hostpog.js': api,
       '/widget-preview.html': api,
-      '/demo': api,
     },
   },
 }));

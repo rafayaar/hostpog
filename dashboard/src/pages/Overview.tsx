@@ -196,10 +196,7 @@ function InstallNudge({ onCheck }: { onCheck: () => void }) {
           <CopyButton text={snippet} />
         </div>
         <div className="flex gap-2 mt-3">
-          <a href="/demo" target="_blank">
-            <Button variant="primary" size="sm">Try it on the demo site</Button>
-          </a>
-          <Button size="sm" variant="ghost" onClick={onCheck}>
+          <Button size="sm" variant="primary" onClick={onCheck}>
             Check again
           </Button>
         </div>
