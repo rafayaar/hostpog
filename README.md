@@ -39,6 +39,8 @@ hostpog combines the two tools almost every SaaS ends up paying for: a PostHog-s
 
 ## Quick start
 
+> Using an AI assistant? Point it at [AGENTS.md](AGENTS.md). It's a step-by-step guide it can follow to install, deploy and add hostpog to your website, with checks after each step.
+
 You need Docker. Then:
 
 ```bash
