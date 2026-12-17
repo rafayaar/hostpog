@@ -1,6 +1,18 @@
-# hostpog
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img alt="hostpog" src="docs/brand/logo-light.svg" width="280">
+  </picture>
+</p>
 
-**See what your visitors do, and chat with them. Free, open source, on your own server.**
+<p align="center"><b>See what your visitors do, and chat with them. Free, open source, on your own server.</b></p>
+
+<p align="center">
+  <a href="#how-to-set-it-up">Set it up</a> ·
+  <a href="#features">Features</a> ·
+  <a href="AGENTS.md">AI setup guide</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
 
 ![Support inbox with the visitor's replay beside the conversation](docs/inbox.png)
 
