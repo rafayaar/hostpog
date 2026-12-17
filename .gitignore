@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.DS_Store
+server/public/hostpog.js
+server/public/hostpog.js.map
+server/public/app
+*.log

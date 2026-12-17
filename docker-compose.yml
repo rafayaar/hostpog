@@ -1,0 +1,36 @@
+# hostpog: analytics, session replay and live chat.
+# Start everything:  docker compose up -d   then open http://localhost:8080
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hostpog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hostpog}
+      POSTGRES_DB: hostpog
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hostpog"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    image: hostpog:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://hostpog:${POSTGRES_PASSWORD:-hostpog}@db:5432/hostpog
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (run ./scripts/setup.sh)}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
+      NODE_ENV: production
+    ports:
+      - "${PORT:-8080}:8080"
+
+volumes:
+  pgdata:

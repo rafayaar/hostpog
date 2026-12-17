@@ -1,0 +1,14 @@
+# Postgres only, for local development with `npm run dev`.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: hostpog
+      POSTGRES_PASSWORD: hostpog
+      POSTGRES_DB: hostpog
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+volumes:
+  pgdata-dev:

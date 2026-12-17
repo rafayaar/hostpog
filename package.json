@@ -1,0 +1,19 @@
+{
+  "name": "hostpog",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Open source product analytics, session replay and live chat in one tiny script.",
+  "license": "MIT",
+  "workspaces": ["server", "tracker", "dashboard"],
+  "scripts": {
+    "dev": "concurrently -k -n db,server,tracker,dashboard -c gray,blue,magenta,green \"docker compose -f docker-compose.dev.yml up\" \"npm run dev -w server\" \"npm run dev -w tracker\" \"npm run dev -w dashboard\"",
+    "build": "npm run build -w tracker && npm run build -w dashboard && npm run build -w server",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": { "node": ">=20" }
+}

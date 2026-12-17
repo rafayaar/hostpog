@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widget preview</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f4f3f0;
+    background-image: radial-gradient(#dedcd6 1px, transparent 1px);
+    background-size: 18px 18px;
+    overflow: hidden;
+  }
+  body.dark { background-color: #111113; background-image: radial-gradient(#26262b 1px, transparent 1px); }
+  .site { position: absolute; inset: 24px 24px auto 24px; display: grid; gap: 12px; opacity: .55; }
+  .bar { height: 12px; border-radius: 6px; background: #d9d6cf; }
+  body.dark .bar { background: #2a2a30; }
+</style>
+</head>
+<body>
+  <div class="site"><div class="bar" style="width:38%;height:18px"></div><div class="bar" style="width:72%"></div><div class="bar" style="width:64%"></div><div class="bar" style="width:50%"></div></div>
+  <script src="/hostpog.js" data-preview></script>
+  <script>
+    window.addEventListener('message', function (e) {
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'hostpog:preview') return;
+      var cfg = e.data.config;
+      document.body.classList.toggle('dark', cfg.widget.theme === 'dark');
+      window.hostpog._preview(cfg);
+    });
+    parent.postMessage({ type: 'hostpog:preview-ready' }, location.origin);
+  </script>
+</body>
+</html>

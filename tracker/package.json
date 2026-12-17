@@ -1,0 +1,15 @@
+{
+  "name": "@hostpog/tracker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node build.mjs --watch",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@rrweb/record": "^2.4.0",
+    "@rrweb/types": "^2.4.0",
+    "esbuild": "^0.28.2"
+  }
+}
