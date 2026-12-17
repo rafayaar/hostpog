@@ -1,47 +1,58 @@
 # hostpog
 
-**Open source product analytics, session replay and live chat, in one script tag and one `docker compose up`.**
-
-hostpog combines the two tools almost every SaaS ends up paying for: a PostHog-style analytics and replay tool, and a Crisp-style live chat widget. Because both live in one place, your support team sees the visitor's session replay, current page and recent activity right next to every conversation.
+**See what your visitors do, and chat with them. Free, open source, on your own server.**
 
 ![Support inbox with the visitor's replay beside the conversation](docs/inbox.png)
 
+## What is this?
+
+Most websites and SaaS apps pay for two tools:
+
+- an **analytics and session replay** tool (like PostHog), to see what visitors do
+- a **live chat** tool (like Crisp), to talk to them
+
+hostpog is both in one app. You run it on your own server, add one line of code to your website, and get:
+
+- a chat bubble on your website
+- recordings of every visit you can watch like a video
+- charts of visitors, pages and events
+- an inbox where you answer chats and see the visitor's recording right next to the conversation
+
+Your data stays on your server. There are no monthly fees.
+
 ## Features
 
-**Live chat (the widget)**
-- A polished, fast widget in a Shadow DOM, so it never clashes with your site's CSS
-- Deep customization with a live preview: brand color (text contrast handled for you), light, dark or match-visitor theme, three header styles, three fonts, corner roundness, bubble or labelled launcher, five icons or your own image, size, corner and spacing
-- Team avatars with online status, greeting, intro text, welcome message, reply-time line and away message
-- Email capture (never, after the first message, or before chatting), proactive messages after N seconds, sound, unread badge with message preview, emoji, read receipts, typing indicators, retry on failed sends
-- Full-screen on phones, keyboard friendly, respects reduced motion
-- JavaScript API: `hostpog.chat.open()`, `close()`, `toggle()`, `hide()`, `show()`, `send(text)`
+**Chat widget on your website**
+- Change the color, theme, font, icon, position, texts and more, with a live preview
+- Shows your team's photos, online status and usual reply time
+- Can ask for the visitor's email, send a message after a few seconds, and play a sound
+- Typing indicators, read receipts, emoji, unread badge
+- Works well on phones
 
-**Support inbox**
-- Real-time conversations over WebSockets with Open, Mine, Unassigned and Resolved views
-- See what the visitor is typing before they hit send
-- Session replay, device, timezone, current page and recent activity beside every chat
-- Assign to teammates, internal notes, resolve and reopen, seen receipts, desktop notifications and sound
+**Inbox for your team**
+- Chats arrive live. You can even see what the visitor is typing.
+- The visitor's recording, page, device and recent clicks sit beside every chat
+- Assign chats to teammates, write internal notes, mark chats resolved
 
-**Analytics & replay**
-- Session recording with [rrweb](https://github.com/rrweb-io/rrweb), all inputs masked by default
-- Replay player with timeline markers, activity list you can click to jump, skip inactivity, 1–8× speed and fullscreen
-- Pageviews (single-page apps included), click autocapture and custom events
-- Overview dashboard: visitors, pageviews, sessions, session length, bounce rate, top pages, sources, devices, browsers
-- Events explorer with live mode and trends, funnels with drop-off and median time between steps, and people profiles
+**Analytics and recordings**
+- Watch recordings of visits, with speed controls and skipping of idle time
+- Passwords and form fields are hidden in recordings by default
+- Visitors, page views, sessions, bounce rate, top pages, sources and devices
+- Custom events, funnels (where people drop off) and a profile per visitor
 
-| Overview | Replay |
+| Overview | Recording |
 | --- | --- |
 | ![Overview](docs/overview.png) | ![Replay](docs/replay.png) |
 
-| Widget editor | Widget on a site |
+| Widget settings | Widget on a website |
 | --- | --- |
 | ![Widget settings](docs/widget-settings.png) | ![Widget](docs/widget.png) |
 
-## Quick start
+## How to set it up
 
-> Using an AI assistant? Point it at [AGENTS.md](AGENTS.md). It's a step-by-step guide it can follow to install, deploy and add hostpog to your website, with checks after each step.
+You only need [Docker](https://docs.docker.com/get-docker/). Setup has two steps: try it on your computer, then put it on your server.
 
-You need Docker. Then:
+### Step 1: Try it on your computer
 
 ```bash
 git clone https://github.com/rafayaar/hostpog.git
@@ -49,81 +60,47 @@ cd hostpog
 docker compose up -d
 ```
 
-Open http://localhost:8080, create your workspace, and copy your script tag from **Install & project**. Data starts showing up a few seconds after the first visit to a page with the tag.
+1. Open http://localhost:8080 and create your account.
+2. Go to **Install & project** and copy your script tag.
+3. Paste it into your app (for example, your app running on `localhost:3000`) and open a page.
+4. After a few seconds you will see your visit in the dashboard, and a chat bubble in your app. Send a message from your app and answer it from the **Inbox**.
 
-## Add it to your site
+That's it. No config files are needed.
 
-Copy the snippet from **Install & project** in the dashboard. It looks like this:
+### Step 2: Put it on your server
 
-```html
-<script src="https://your-hostpog-server.com/hostpog.js" data-key="pk_..." async></script>
-```
+Say your website is `xyz.com` and you want the dashboard at `admin-chat.xyz.com`.
 
-That one tag turns on analytics, session replay and the chat widget. Everything else is configured from the dashboard, and changes reach visitors within about 30 seconds.
+First, in your domain's DNS settings, add an **A record** for `admin-chat` that points at your server's IP address.
 
-```js
-// After login, put a name to the visitor
-hostpog.identify(user.id, { email: user.email, name: user.name, plan: 'pro' })
+Then pick the option that matches your server.
 
-// Track what matters to you
-hostpog.capture('checkout_completed', { value: 49 })
+#### Option A: Same server as your website (most common)
 
-// Drive the chat from your own UI
-hostpog.chat.open()
-hostpog.chat.send('I need help with billing')
+Your website already uses the server's web ports, so hostpog runs on a private port and your web server (Nginx or Caddy) sends `admin-chat.xyz.com` to it.
 
-// On logout
-hostpog.reset()
-```
-
-No-code events: add `data-hp-event="signup_clicked"` to any button. To hide something from recordings, add the class `hp-block` (removes the element) or `hp-mask` (masks its text).
-
-## Deploy
-
-hostpog is one Node container plus Postgres, so it runs anywhere Docker does.
-
-### Any VPS (Hetzner, DigitalOcean, Lightsail…) with automatic HTTPS
-
-1. Point a domain, for example `hostpog.example.com`, at the server.
-2. On the server:
+On the server:
 
 ```bash
 git clone https://github.com/rafayaar/hostpog.git && cd hostpog
-echo "DOMAIN=hostpog.example.com" >> .env
-docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+echo "BIND_ADDRESS=127.0.0.1" >> .env
+docker compose up -d
 ```
 
-Caddy gets and renews the TLS certificate for you. To update later: `git pull && docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build`.
+hostpog is now running privately on port 8080. Next, tell your web server about the new address.
 
-### Same server as your existing website
-
-Say your app runs at `xyz.com` on a server, and you want hostpog at `admin-chat.xyz.com` on that same server. Your web server (Nginx, Caddy, Apache) already owns ports 80 and 443, so hostpog runs on a private port and your web server forwards the subdomain to it.
-
-1. In your DNS, add an A record for `admin-chat.xyz.com` pointing at the same IP as `xyz.com`.
-2. On the server, start hostpog so it only listens locally:
-
-```bash
-git clone https://github.com/rafayaar/hostpog.git && cd hostpog
-echo "BIND_ADDRESS=127.0.0.1" >> .env      # reachable only through your web server
-docker compose up -d                        # listens on 127.0.0.1:8080
-```
-
-If port 8080 is taken, also add `PORT=8090` (or any free port) to `.env` and use that port below.
-
-3. Add the subdomain to your web server.
-
-**Nginx.** Save this as `/etc/nginx/sites-available/hostpog`:
+**If you use Nginx**, save this as `/etc/nginx/sites-available/hostpog`:
 
 ```nginx
 server {
     listen 80;
     server_name admin-chat.xyz.com;
-    client_max_body_size 20m;                 # session recordings send large batches
+    client_max_body_size 20m;
 
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;   # live chat uses WebSockets
+        proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -133,7 +110,7 @@ server {
 }
 ```
 
-Then turn it on and get a certificate:
+Then turn it on and add HTTPS:
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/hostpog /etc/nginx/sites-enabled/
@@ -141,7 +118,7 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d admin-chat.xyz.com
 ```
 
-**Caddy.** Add this to your Caddyfile, then run `sudo systemctl reload caddy`. Caddy handles HTTPS and WebSockets by itself:
+**If you use Caddy**, add this to your Caddyfile and run `sudo systemctl reload caddy`. Caddy adds HTTPS by itself.
 
 ```caddy
 admin-chat.xyz.com {
@@ -149,35 +126,121 @@ admin-chat.xyz.com {
 }
 ```
 
-If your Caddy or Nginx runs inside Docker, `127.0.0.1` means its own container. Use the host's Docker IP instead (usually `172.17.0.1`), and leave `BIND_ADDRESS` unset.
+If your Nginx or Caddy runs inside Docker, use `172.17.0.1` instead of `127.0.0.1`, and skip the `BIND_ADDRESS` line.
 
-**Any other proxy** (Apache, Traefik, a load balancer): forward the subdomain to hostpog's port, allow WebSocket upgrades on `/ws/`, pass `X-Forwarded-Proto`, and allow request bodies up to 20 MB.
+#### Option B: A new, empty server
 
-4. Open `https://admin-chat.xyz.com`, create your account, and add the script tag from **Install & project** to `xyz.com`. The tag points at `admin-chat.xyz.com`, so data from `xyz.com` lands there.
+If nothing else runs on the server, hostpog can handle HTTPS by itself:
 
-### Render
+```bash
+git clone https://github.com/rafayaar/hostpog.git && cd hostpog
+echo "DOMAIN=admin-chat.xyz.com" >> .env
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+```
 
-The repo includes a `render.yaml` blueprint. In Render choose **New → Blueprint**, select this repo, and it creates the web service and the Postgres database with a generated `SECRET_KEY`.
+#### Option C: Render, Railway or Fly.io
 
-### Railway, Fly.io and others
+- **Render:** choose **New → Blueprint** and select this repo. Render sets up everything.
+- **Railway, Fly.io and others:** deploy this repo's `Dockerfile`, add a Postgres database, and set `DATABASE_URL` to its connection string.
 
-Create a service from this repo (the `Dockerfile` is detected automatically), add a Postgres database, and set `DATABASE_URL`. The app reads `PORT` from the platform.
+#### Finish
 
-## Configuration
+1. Open `https://admin-chat.xyz.com` and create your account.
+2. Copy the new script tag from **Install & project**. It points at `admin-chat.xyz.com`.
+3. In your app, replace the localhost tag with this one and deploy your app as usual.
 
-Nothing is required. To change a default, put it in a `.env` file next to `docker-compose.yml` (see `.env.example`) and run `docker compose up -d` again.
+Visits and chats from `xyz.com` now show up at `admin-chat.xyz.com`, on your laptop or phone.
 
-| Variable | Default | What it does |
+## Set up with an AI assistant
+
+Using Claude, Cursor, Copilot or another coding assistant? Paste this:
+
+```text
+Install hostpog for me by following https://github.com/rafayaar/hostpog/blob/main/AGENTS.md
+```
+
+[AGENTS.md](AGENTS.md) is a step-by-step guide written for AI assistants. It covers both setup steps, adding the script to your app, and checks after each step.
+
+Already running hostpog? The **Install & project** page has a **Copy prompt** button. It gives your assistant a ready-made prompt with your own script tag and where to put it.
+
+## Add it to your website
+
+The script tag looks like this:
+
+```html
+<script src="https://admin-chat.xyz.com/hostpog.js" data-key="pk_..." async></script>
+```
+
+Put it once on every page, just before `</body>` or in your main layout:
+
+| Your site uses | Put the tag in |
+| --- | --- |
+| Plain HTML | the shared footer or layout |
+| Next.js | `app/layout.tsx`, using `<Script strategy="afterInteractive">` |
+| React (Vite), Vue, Svelte, Angular | `index.html` |
+| WordPress, Webflow, Shopify, Framer | the site's "custom code" or "footer code" setting |
+
+The key (`pk_...`) is safe to put in public code. It can only send data, never read it.
+
+**Optional extras:**
+
+```js
+// After a user logs in, show their name in the inbox
+hostpog.identify(user.id, { email: user.email, name: user.name })
+
+// Track something important
+hostpog.capture('checkout_completed', { value: 49 })
+
+// Open the chat from your own button
+hostpog.chat.open()
+
+// When the user logs out
+hostpog.reset()
+```
+
+- No code needed: add `data-hp-event="signup_clicked"` to any button to track clicks.
+- Hide something from recordings: add the class `hp-block`. Hide only its text: add `hp-mask`.
+
+## Updating
+
+On the server, in the `hostpog` folder:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+If you used Option B, add the same `-f` flags you started it with. Your data is kept, and database changes apply by themselves.
+
+## Settings
+
+Nothing is required. To change something, put it in a file named `.env` in the `hostpog` folder, then run `docker compose up -d` again.
+
+| Setting | Default | What it does |
 | --- | --- | --- |
-| `SECRET_KEY` | generated | Signs login sessions. Generated on first start and stored in the database unless you set it. |
-| `DATABASE_URL` | set by Compose | Postgres connection string. |
-| `POSTGRES_PASSWORD` | `hostpog` | Password for the bundled Postgres, which isn't exposed outside Docker. `./scripts/setup.sh` writes a random one; set it before the first start. |
-| `PORT` | `8080` | Port the app listens on. |
-| `BIND_ADDRESS` | `0.0.0.0` | Set `127.0.0.1` when a web server on the same machine forwards to hostpog. |
-| `RECORDING_RETENTION_DAYS` | `30` | Recordings older than this are deleted hourly. `0` keeps them forever. |
-| `COOKIE_SECURE` | `auto` | `true` forces secure cookies, `auto` uses them on HTTPS. |
+| `PORT` | `8080` | The port hostpog uses on your machine. |
+| `BIND_ADDRESS` | `0.0.0.0` | Set to `127.0.0.1` when Nginx or Caddy on the same server forwards to hostpog. |
+| `DOMAIN` | none | Your domain, for Option B. |
+| `RECORDING_RETENTION_DAYS` | `30` | Recordings older than this are deleted. `0` keeps them forever. |
+| `SECRET_KEY` | made for you | Keeps logins secure. Created on first start. |
+| `POSTGRES_PASSWORD` | `hostpog` | Password of the built-in database, which can't be reached from outside. Change it only before the first start. |
+| `DATABASE_URL` | built-in database | Set it to use your own Postgres. |
+| `COOKIE_SECURE` | `auto` | `true` forces secure cookies. |
 
-## Development
+## Problems?
+
+| What you see | What to do |
+| --- | --- |
+| Port 8080 is already in use | Add `PORT=8090` to `.env`, run `docker compose up -d`, and use port 8090 in your Nginx or Caddy config. |
+| No chat bubble on my website | Check the browser console. A 404 on `/api/public/config` means the `data-key` is wrong. Also check that **Chat widget → Behavior** has the widget turned on. |
+| Chat doesn't update live | Your web server must forward WebSockets. The Nginx config above already does. |
+| Recordings are empty or missing | Wait 10 seconds after opening a page. Behind Nginx, make sure `client_max_body_size 20m;` is in your config. |
+| HTTPS doesn't work | The DNS A record must point at your server, and ports 80 and 443 must be open. |
+| I forgot my password | Another admin can remove and re-add you from **Team**. If you're the only admin, see [AGENTS.md](AGENTS.md#troubleshooting). |
+
+## Local development
+
+This is for working on hostpog's own code. To just use hostpog, see [How to set it up](#how-to-set-it-up).
 
 ```bash
 npm install
@@ -185,27 +248,24 @@ cp .env.example .env
 npm run dev
 ```
 
-This starts Postgres in Docker, the API on :8080 with reload, the tracker in watch mode, and the dashboard on http://localhost:5173 with hot reload.
+This starts the database in Docker, the server on :8080 and the dashboard on http://localhost:5173. Both reload when you save.
 
 ```
 hostpog/
-├── server/      Fastify API, WebSockets, Postgres migrations, serves the built app
-├── tracker/     hostpog.js: rrweb recording, events and the chat widget (vanilla TS, esbuild)
-├── dashboard/   React + Vite + Tailwind dashboard
+├── server/      API, WebSockets and database (Fastify, Postgres)
+├── tracker/     hostpog.js: recordings, events and the chat widget
+├── dashboard/   the dashboard (React, Vite, Tailwind)
 └── docker-compose.yml, Dockerfile, render.yaml
 ```
 
-How the pieces talk:
-- The tracker batches events and recording chunks every 5 seconds to `POST /api/public/ingest` (and with `sendBeacon` when the page closes). Recordings are gzipped into Postgres.
-- Chat uses `POST /api/public/messages` to send and a WebSocket (`/ws/visitor`) for replies, typing and presence. The dashboard holds one socket (`/ws/agent`).
-- The project key in the snippet can only send data, never read it. Dashboard routes need a signed-in session.
+Before you open a pull request, run `npm run typecheck` and `npm run build`.
 
-## Notes and limits
+## Limits
 
-- Realtime presence and chat delivery run in memory, so run one app instance. That handles a lot of traffic; to scale out, swap the hub for Postgres LISTEN/NOTIFY or Redis.
-- Events live in Postgres. For very high event volume, ClickHouse is the natural next step.
-- Email notifications for offline replies are not built yet. Visitors' emails are captured so you can follow up.
+- Run one copy of the app. Live chat works in memory, which handles a lot of traffic. Spreading it across several servers would need Redis or similar.
+- All data is stored in Postgres. For very large traffic, a database like ClickHouse would be the next step.
+- Email alerts for missed chats aren't built yet. Visitors' emails are saved so you can reply later.
 
 ## License
 
-MIT
+MIT. Free to use, change and share.

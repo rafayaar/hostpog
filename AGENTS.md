@@ -8,7 +8,7 @@ hostpog is self-hosted analytics, session replay and live chat. It is one Node a
 
 Ask only what you can't detect yourself:
 
-1. **Where should hostpog run?** On this machine to try it out, on a server they own (VPS), or on Render, Railway or Fly.
+1. **Where should hostpog run?** Most people try it on their own computer first (option A), then put it on their server. Recommend that order unless they say otherwise. Servers: their own (VPS), or Render, Railway or Fly.
 2. **For a server: which domain?** For example `admin-chat.xyz.com`. Its DNS A record must point at the server before HTTPS works.
 3. **Does that server already run a website?** If Nginx, Caddy or Apache already uses ports 80/443, use option B2 (behind their existing web server). You can check this yourself on the server.
 4. **Which website should get the tracking script?** If it's a repo you can open, you can add the script for them (step 4).
@@ -41,11 +41,13 @@ cd hostpog
 
 There is nothing to configure first: the login secret is generated on first start. Pick one of the following.
 
-**A. Local, to try it out**
+**A. Local, to try it out (recommended first)**
 
 ```bash
 docker compose up -d
 ```
+
+The dashboard is at http://localhost:8080. The user's app can run on any other local port (`localhost:3000`, `:5173`…): the tag points at `http://localhost:8080` and cross-origin requests are allowed. Once it works locally, go live with B or B2 and swap the tag (see step 4).
 
 **B. Your own server, with automatic HTTPS**
 
@@ -185,6 +187,16 @@ export default defineNuxtConfig({
 ```
 
 **WordPress, Webflow, Shopify, Framer:** paste the tag into the site's custom code or footer code setting.
+
+### Local first, then live
+
+The tag for a local hostpog points at `http://localhost:8080` and has a local `pk_` key. The live install has a different URL and key. If the app has environment variables, keep them there so each environment gets the right tag, for example in Next.js:
+
+```tsx
+<Script src={`${process.env.NEXT_PUBLIC_HOSTPOG_URL}/hostpog.js`} data-key={process.env.NEXT_PUBLIC_HOSTPOG_KEY} strategy="afterInteractive" />
+```
+
+with `NEXT_PUBLIC_HOSTPOG_URL=http://localhost:8080` locally and `https://admin-chat.xyz.com` in production. Otherwise, replace the tag when going live.
 
 ### Identify signed-in users (recommended)
 
