@@ -9,10 +9,11 @@ hostpog is self-hosted analytics, session replay and live chat. It is one Node a
 Ask only what you can't detect yourself:
 
 1. **Where should hostpog run?** On this machine to try it out, on a server they own (VPS), or on Render, Railway or Fly.
-2. **For a server: which domain?** For example `hostpog.example.com`. Its DNS A record must point at the server before HTTPS works.
-3. **Which website should get the tracking script?** If it's a repo you can open, you can add the script for them (step 4).
+2. **For a server: which domain?** For example `admin-chat.xyz.com`. Its DNS A record must point at the server before HTTPS works.
+3. **Does that server already run a website?** If Nginx, Caddy or Apache already uses ports 80/443, use option B2 (behind their existing web server). You can check this yourself on the server.
+4. **Which website should get the tracking script?** If it's a repo you can open, you can add the script for them (step 4).
 
-Don't ask for a password or secret: the setup script generates them.
+Don't ask for a password or secret: hostpog generates its own.
 
 ## Rules
 
@@ -54,6 +55,68 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 ```
 
 Ports 80 and 443 must be open. Caddy gets the certificate automatically.
+
+**B2. The same server as the user's existing website (most common)**
+
+Use this instead of B when ports 80/443 are already taken (`sudo ss -tlnp | grep -E ':(80|443) '` shows a process). Say the app runs at `xyz.com` on a server, and the user wants hostpog at `admin-chat.xyz.com` on that same server. Their web server (Nginx, Caddy, Apache) already owns ports 80 and 443, so hostpog runs on a private port and their web server forwards the subdomain to it.
+
+1. In their DNS, add an A record for `admin-chat.xyz.com` pointing at the same IP as `xyz.com`.
+2. On the server, start hostpog so it only listens locally:
+
+```bash
+git clone https://github.com/rafayaar/hostpog.git && cd hostpog
+echo "BIND_ADDRESS=127.0.0.1" >> .env      # reachable only through their web server
+docker compose up -d                        # listens on 127.0.0.1:8080
+```
+
+If port 8080 is taken, also add `PORT=8090` (or any free port) to `.env` and use that port below.
+
+3. Add the subdomain to their web server.
+
+**Nginx.** Save this as `/etc/nginx/sites-available/hostpog`:
+
+```nginx
+server {
+    listen 80;
+    server_name admin-chat.xyz.com;
+    client_max_body_size 20m;                 # session recordings send large batches
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;   # live chat uses WebSockets
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+Then turn it on and get a certificate:
+
+Don't overwrite an existing file. Check `ls /etc/nginx/sites-enabled/` and ask before reloading a web server that serves the user's live site.
+
+```bash
+sudo ln -s /etc/nginx/sites-available/hostpog /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d admin-chat.xyz.com
+```
+
+**Caddy.** Add this to your Caddyfile, then run `sudo systemctl reload caddy`. Caddy handles HTTPS and WebSockets by itself:
+
+```caddy
+admin-chat.xyz.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+If their Caddy or Nginx runs inside Docker, `127.0.0.1` means its own container. Use the host's Docker IP instead (usually `172.17.0.1`), and leave `BIND_ADDRESS` unset.
+
+**Any other proxy** (Apache, Traefik, a load balancer): forward the subdomain to hostpog's port, allow WebSocket upgrades on `/ws/`, pass `X-Forwarded-Proto`, and allow request bodies up to 20 MB.
+
+4. The user opens `https://admin-chat.xyz.com` and creates their account (step 3). Then add the script tag from **Install & project** to `xyz.com`. The tag points at `admin-chat.xyz.com`, so data from `xyz.com` lands there.
 
 **C. Render**
 
@@ -187,6 +250,7 @@ All settings are optional. To change one, put it in a `.env` file next to `docke
 | `SECRET_KEY` | generated | Signs dashboard logins. Generated on first start and kept in the database. Setting it yourself overrides that; changing it signs everyone out. |
 | `POSTGRES_PASSWORD` | `hostpog` | Bundled database password. The database isn't exposed outside Docker. To use a random one, run `./scripts/setup.sh` before the first start: changing it later needs a database reset. |
 | `PORT` | `8080` | Port published on the host. |
+| `BIND_ADDRESS` | `0.0.0.0` | Set `127.0.0.1` when another web server on the same machine forwards to hostpog. |
 | `RECORDING_RETENTION_DAYS` | `30` | Older recordings are deleted hourly. `0` keeps them forever. |
 | `DOMAIN` | none | Only for `docker-compose.https.yml`. |
 | `COOKIE_SECURE` | `auto` | `true` forces secure cookies. |
@@ -199,6 +263,7 @@ All settings are optional. To change one, put it in a `.env` file next to `docke
 | Port 8080 already in use | Set `PORT=8090` (or any free port) in `.env`, then `docker compose up -d`. |
 | `waiting for postgres...` keeps repeating | Run `docker compose logs db`. If `POSTGRES_PASSWORD` changed after the first start, either restore the old value or reset the data with `docker compose down -v` (this deletes all hostpog data, so ask the user first). |
 | HTTPS certificate fails | DNS for `DOMAIN` must point at this server and ports 80/443 must be reachable. Check with `docker compose logs caddy`. |
+| Replays missing or `413 Request Entity Too Large` behind Nginx | Add `client_max_body_size 20m;` to the hostpog server block and reload Nginx. |
 | No chat bubble on the website | Open the browser console. A 404 from `/api/public/config` means the `data-key` is wrong. Also check the widget is enabled under **Chat widget → Behavior**. |
 | Chat or visitor presence doesn't update live | A reverse proxy in front of hostpog must pass WebSocket upgrades for `/ws/*`. Caddy does this already. For nginx, add `proxy_http_version 1.1; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade";`. |
 | Blank replays | The page needs time to send its first snapshot. Wait 5–10 seconds after loading the page, and check **Chat widget → Tracking → Record sessions** is on. |

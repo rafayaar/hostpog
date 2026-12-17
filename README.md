@@ -95,6 +95,66 @@ docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 
 Caddy gets and renews the TLS certificate for you. To update later: `git pull && docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build`.
 
+### Same server as your existing website
+
+Say your app runs at `xyz.com` on a server, and you want hostpog at `admin-chat.xyz.com` on that same server. Your web server (Nginx, Caddy, Apache) already owns ports 80 and 443, so hostpog runs on a private port and your web server forwards the subdomain to it.
+
+1. In your DNS, add an A record for `admin-chat.xyz.com` pointing at the same IP as `xyz.com`.
+2. On the server, start hostpog so it only listens locally:
+
+```bash
+git clone https://github.com/rafayaar/hostpog.git && cd hostpog
+echo "BIND_ADDRESS=127.0.0.1" >> .env      # reachable only through your web server
+docker compose up -d                        # listens on 127.0.0.1:8080
+```
+
+If port 8080 is taken, also add `PORT=8090` (or any free port) to `.env` and use that port below.
+
+3. Add the subdomain to your web server.
+
+**Nginx.** Save this as `/etc/nginx/sites-available/hostpog`:
+
+```nginx
+server {
+    listen 80;
+    server_name admin-chat.xyz.com;
+    client_max_body_size 20m;                 # session recordings send large batches
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;   # live chat uses WebSockets
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 1h;
+    }
+}
+```
+
+Then turn it on and get a certificate:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/hostpog /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d admin-chat.xyz.com
+```
+
+**Caddy.** Add this to your Caddyfile, then run `sudo systemctl reload caddy`. Caddy handles HTTPS and WebSockets by itself:
+
+```caddy
+admin-chat.xyz.com {
+    reverse_proxy 127.0.0.1:8080
+}
+```
+
+If your Caddy or Nginx runs inside Docker, `127.0.0.1` means its own container. Use the host's Docker IP instead (usually `172.17.0.1`), and leave `BIND_ADDRESS` unset.
+
+**Any other proxy** (Apache, Traefik, a load balancer): forward the subdomain to hostpog's port, allow WebSocket upgrades on `/ws/`, pass `X-Forwarded-Proto`, and allow request bodies up to 20 MB.
+
+4. Open `https://admin-chat.xyz.com`, create your account, and add the script tag from **Install & project** to `xyz.com`. The tag points at `admin-chat.xyz.com`, so data from `xyz.com` lands there.
+
 ### Render
 
 The repo includes a `render.yaml` blueprint. In Render choose **New → Blueprint**, select this repo, and it creates the web service and the Postgres database with a generated `SECRET_KEY`.
@@ -113,6 +173,7 @@ Nothing is required. To change a default, put it in a `.env` file next to `docke
 | `DATABASE_URL` | set by Compose | Postgres connection string. |
 | `POSTGRES_PASSWORD` | `hostpog` | Password for the bundled Postgres, which isn't exposed outside Docker. `./scripts/setup.sh` writes a random one; set it before the first start. |
 | `PORT` | `8080` | Port the app listens on. |
+| `BIND_ADDRESS` | `0.0.0.0` | Set `127.0.0.1` when a web server on the same machine forwards to hostpog. |
 | `RECORDING_RETENTION_DAYS` | `30` | Recordings older than this are deleted hourly. `0` keeps them forever. |
 | `COOKIE_SECURE` | `auto` | `true` forces secure cookies, `auto` uses them on HTTPS. |
 

@@ -31,7 +31,7 @@ services:
       RECORDING_RETENTION_DAYS: ${RECORDING_RETENTION_DAYS:-30}
       NODE_ENV: production
     ports:
-      - "${PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-0.0.0.0}:${PORT:-8080}:8080"
 
 volumes:
   pgdata:
