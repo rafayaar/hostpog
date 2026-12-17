@@ -10,6 +10,8 @@ import { config } from './config.js';
 import { ensureSecretKey, migrate, pool, q, waitForDb } from './db.js';
 import publicRoutes from './routes/public.js';
 import accountRoutes from './routes/account.js';
+import storageRoutes from './routes/storage.js';
+import { pruneRecordings } from './retention.js';
 import analyticsRoutes from './routes/analytics.js';
 import inboxRoutes from './routes/inbox.js';
 
@@ -40,6 +42,7 @@ app.get('/health', async () => {
 
 await app.register(publicRoutes);
 await app.register(accountRoutes);
+await app.register(storageRoutes);
 await app.register(analyticsRoutes);
 await app.register(inboxRoutes);
 
@@ -81,10 +84,7 @@ await migrate();
 await ensureSecretKey();
 
 // Drop recordings past their retention window, once an hour.
-async function prune() {
-  if (config.recordingRetentionDays <= 0) return;
-  await q(`delete from recording_chunks where created_at < now() - make_interval(days => $1)`, [config.recordingRetentionDays]).catch(() => {});
-}
+const prune = () => pruneRecordings().catch(() => {});
 prune();
 setInterval(prune, 3600_000).unref();
 

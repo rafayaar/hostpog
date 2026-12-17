@@ -50,9 +50,34 @@ Your data stays on your server. There are no monthly fees.
 
 ## How to set it up
 
-You only need [Docker](https://docs.docker.com/get-docker/). Setup has two steps: try it on your computer, then put it on your server.
+You only need [Docker](https://docs.docker.com/get-docker/).
 
-### Step 1: Try it on your computer
+### Fastest: let your AI assistant do it
+
+It works with any AI coding tool that can read a web page and run commands:
+
+| | |
+| --- | --- |
+| **Editors** | Cursor, Windsurf, GitHub Copilot (VS Code), JetBrains AI Assistant, Zed, Cline, Roo Code, Continue |
+| **Terminal agents** | Claude Code, OpenAI Codex CLI, Gemini CLI, Aider, Amp, Goose |
+| **Chat apps** | Claude, ChatGPT, Gemini, Copilot, DeepSeek, Mistral Le Chat, Perplexity |
+| **App builders** | Replit, Lovable, Bolt.new, v0, Firebase Studio |
+
+Paste this into your tool:
+
+```text
+Install hostpog for me by following https://github.com/rafayaar/hostpog/blob/main/AGENTS.md
+```
+
+[AGENTS.md](AGENTS.md) is a step-by-step guide written for AI assistants. It covers both setup steps, adding the script to your app, and checks after each step.
+
+Already running hostpog? The **Install & project** page has a **Copy prompt** button. It gives your assistant a ready-made prompt with your own script tag and where to put it.
+
+### Or do it yourself
+
+Setup has two steps: try it on your computer, then put it on your server.
+
+#### Step 1: Try it on your computer
 
 ```bash
 git clone https://github.com/rafayaar/hostpog.git
@@ -67,7 +92,7 @@ docker compose up -d
 
 That's it. No config files are needed.
 
-### Step 2: Put it on your server
+#### Step 2: Put it on your server
 
 Say your website is `xyz.com` and you want the dashboard at `admin-chat.xyz.com`.
 
@@ -75,7 +100,7 @@ First, in your domain's DNS settings, add an **A record** for `admin-chat` that 
 
 Then pick the option that matches your server.
 
-#### Option A: Same server as your website (most common)
+**Option A: Same server as your website (most common)**
 
 Your website already uses the server's web ports, so hostpog runs on a private port and your web server (Nginx or Caddy) sends `admin-chat.xyz.com` to it.
 
@@ -128,7 +153,7 @@ admin-chat.xyz.com {
 
 If your Nginx or Caddy runs inside Docker, use `172.17.0.1` instead of `127.0.0.1`, and skip the `BIND_ADDRESS` line.
 
-#### Option B: A new, empty server
+**Option B: A new, empty server**
 
 If nothing else runs on the server, hostpog can handle HTTPS by itself:
 
@@ -138,39 +163,18 @@ echo "DOMAIN=admin-chat.xyz.com" >> .env
 docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
 ```
 
-#### Option C: Render, Railway or Fly.io
+**Option C: Render, Railway or Fly.io**
 
 - **Render:** choose **New → Blueprint** and select this repo. Render sets up everything.
 - **Railway, Fly.io and others:** deploy this repo's `Dockerfile`, add a Postgres database, and set `DATABASE_URL` to its connection string.
 
-#### Finish
+**Finish**
 
 1. Open `https://admin-chat.xyz.com` and create your account.
 2. Copy the new script tag from **Install & project**. It points at `admin-chat.xyz.com`.
 3. In your app, replace the localhost tag with this one and deploy your app as usual.
 
 Visits and chats from `xyz.com` now show up at `admin-chat.xyz.com`, on your laptop or phone.
-
-## Set up with an AI assistant
-
-It works with any AI coding tool that can read a web page and run commands:
-
-| | |
-| --- | --- |
-| **Editors** | Cursor, Windsurf, GitHub Copilot (VS Code), JetBrains AI Assistant, Zed, Cline, Roo Code, Continue |
-| **Terminal agents** | Claude Code, OpenAI Codex CLI, Gemini CLI, Aider, Amp, Goose |
-| **Chat apps** | Claude, ChatGPT, Gemini, Copilot, DeepSeek, Mistral Le Chat, Perplexity |
-| **App builders** | Replit, Lovable, Bolt.new, v0, Firebase Studio |
-
-Paste this into your tool:
-
-```text
-Install hostpog for me by following https://github.com/rafayaar/hostpog/blob/main/AGENTS.md
-```
-
-[AGENTS.md](AGENTS.md) is a step-by-step guide written for AI assistants. It covers both setup steps, adding the script to your app, and checks after each step.
-
-Already running hostpog? The **Install & project** page has a **Copy prompt** button. It gives your assistant a ready-made prompt with your own script tag and where to put it.
 
 ## Add it to your website
 
@@ -221,6 +225,29 @@ docker compose up -d --build
 
 If you used Option B, add the same `-f` flags you started it with. Your data is kept, and database changes apply by themselves.
 
+## Disk space and memory
+
+Measured on a real install:
+
+| Part | Disk | Memory (idle) |
+| --- | --- | --- |
+| hostpog app | 270 MB | about 40 MB |
+| Database (Postgres) | 411 MB | about 40 MB |
+| Your data at the start | about 50 MB | |
+| **Total to start** | **about 750 MB** | **about 80 MB** |
+
+A server with 1 GB of RAM and 10 GB of disk is plenty for most sites.
+
+**What grows over time: recordings.** One recorded visit takes about 250 KB (from 100 KB to 1 MB, depending on the page and how long the visit is). Events, chats and people are tiny next to that.
+
+You choose how long recordings are kept on the **Storage** page in the dashboard: 7 days minimum, up to forever. Older recordings are deleted automatically, so disk use stops growing. The page shows an estimate based on your own traffic. As a guide:
+
+| Recorded visits a day | Kept 7 days | Kept 30 days | Kept 90 days |
+| --- | --- | --- | --- |
+| 100 | 175 MB | 750 MB | 2.3 GB |
+| 1,000 | 1.8 GB | 7.5 GB | 23 GB |
+| 10,000 | 18 GB | 75 GB | 225 GB |
+
 ## Settings
 
 Nothing is required. To change something, put it in a file named `.env` in the `hostpog` folder, then run `docker compose up -d` again.
@@ -230,7 +257,7 @@ Nothing is required. To change something, put it in a file named `.env` in the `
 | `PORT` | `8080` | The port hostpog uses on your machine. |
 | `BIND_ADDRESS` | `0.0.0.0` | Set to `127.0.0.1` when Nginx or Caddy on the same server forwards to hostpog. |
 | `DOMAIN` | none | Your domain, for Option B. |
-| `RECORDING_RETENTION_DAYS` | `30` | Recordings older than this are deleted. `0` keeps them forever. |
+| `RECORDING_RETENTION_DAYS` | `30` | Starting value for how long recordings are kept (minimum 7, `0` keeps them forever). Change it any time on the dashboard's **Storage** page. |
 | `SECRET_KEY` | made for you | Keeps logins secure. Created on first start. |
 | `POSTGRES_PASSWORD` | `hostpog` | Password of the built-in database, which can't be reached from outside. Change it only before the first start. |
 | `DATABASE_URL` | built-in database | Set it to use your own Postgres. |

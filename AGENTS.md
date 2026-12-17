@@ -263,7 +263,7 @@ All settings are optional. To change one, put it in a `.env` file next to `docke
 | `POSTGRES_PASSWORD` | `hostpog` | Bundled database password. The database isn't exposed outside Docker. To use a random one, run `./scripts/setup.sh` before the first start: changing it later needs a database reset. |
 | `PORT` | `8080` | Port published on the host. |
 | `BIND_ADDRESS` | `0.0.0.0` | Set `127.0.0.1` when another web server on the same machine forwards to hostpog. |
-| `RECORDING_RETENTION_DAYS` | `30` | Older recordings are deleted hourly. `0` keeps them forever. |
+| `RECORDING_RETENTION_DAYS` | `30` | Starting value for how long recordings are kept. Minimum 7, `0` keeps them forever. The dashboard's **Storage** page overrides it and shows a disk estimate. About 250 KB per recorded visit. |
 | `DOMAIN` | none | Only for `docker-compose.https.yml`. |
 | `COOKIE_SECURE` | `auto` | `true` forces secure cookies. |
 | `DATABASE_URL` | set by Compose | Only set it yourself for external Postgres or local development. |

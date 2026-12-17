@@ -15,6 +15,7 @@ import {
   Users,
   Wifi,
   WifiOff,
+  HardDrive,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp, useRealtime } from '../lib/store';
@@ -143,6 +144,7 @@ export default function Layout() {
             <NavItem to="/widget" icon={<MessageSquareText className="size-4" />} label="Chat widget" />
             <NavItem to="/install" icon={<Code2 className="size-4" />} label="Install & project" />
             <NavItem to="/team" icon={<Users className="size-4" />} label="Team" />
+            <NavItem to="/storage" icon={<HardDrive className="size-4" />} label="Storage" />
           </Section>
         </nav>
 
