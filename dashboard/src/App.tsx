@@ -17,6 +17,7 @@ const WidgetSettings = lazy(() => import('./pages/WidgetSettings'));
 const Install = lazy(() => import('./pages/Install'));
 const Team = lazy(() => import('./pages/Team'));
 const Storage = lazy(() => import('./pages/Storage'));
+const Phone = lazy(() => import('./pages/Phone'));
 const Account = lazy(() => import('./pages/Account'));
 
 export default function App() {
@@ -56,6 +57,7 @@ export default function App() {
             <Route path="team" element={<Team />} />
             <Route path="storage" element={<Storage />} />
             <Route path="storage" element={<Storage />} />
+            <Route path="phone" element={<Phone />} />
             <Route path="account" element={<Account />} />
             <Route path="*" element={<Overview />} />
           </Route>

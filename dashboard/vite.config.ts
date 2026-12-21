@@ -16,6 +16,9 @@ export default defineConfig(({ command }) => ({
       '/ws': { target: api, ws: true },
       '/hostpog.js': api,
       '/widget-preview.html': api,
+      '/sw.js': api,
+      '/manifest.webmanifest': api,
+      '/apple-touch-icon.png': api,
     },
   },
 }));

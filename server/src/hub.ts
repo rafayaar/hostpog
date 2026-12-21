@@ -80,3 +80,22 @@ function safeSend(ws: WebSocket, data: string) {
 }
 
 export const hub = new Hub();
+
+/**
+ * A phone that locks or loses signal never says goodbye. Ping every socket and drop the ones that
+ * did not answer the last ping, so "online" means online. Browsers answer pings by themselves.
+ */
+export function watchSockets(sockets: Set<WebSocket>, every = 30_000) {
+  const waiting = new WeakMap<WebSocket, boolean>();
+  setInterval(() => {
+    for (const ws of sockets) {
+      if (waiting.get(ws)) {
+        ws.terminate();
+        continue;
+      }
+      if (!waiting.has(ws)) ws.on('pong', () => waiting.set(ws, false));
+      waiting.set(ws, true);
+      ws.ping();
+    }
+  }, every).unref();
+}

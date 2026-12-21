@@ -242,6 +242,13 @@ Load a page of the website in a browser, then either:
 
 The chat bubble should appear in the corner. Its look is configured in the dashboard under **Chat widget**, not in code.
 
+## Phone notifications and iPhone widget (optional)
+
+The dashboard's **Phone** page sets up both. The user does this on their phone; hostpog must run on HTTPS (localhost also works for a test on the same computer).
+
+- **Notifications:** on an iPhone (iOS 16.4 or later) the dashboard must first be added to the Home Screen from Safari and opened from there. Then **Phone → Turn on notifications**. The server must be able to reach the push services (`*.push.apple.com`, `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com`). Its key pair is generated on first start and kept in the database: keep the database, or every device has to turn notifications on again.
+- **Widget:** **Phone → Create script** gives a script for the free app Scriptable. The script holds a key that can only read `GET /api/widget` (visitors online, unread chats, today's visits) for one project. Remove the key on the same page to switch it off. Never commit the script or paste it anywhere public.
+
 ## 5. Updating
 
 ```bash

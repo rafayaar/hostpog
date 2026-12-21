@@ -45,7 +45,7 @@ export default function Inbox() {
   const [typing, setTyping] = useState<Record<string, { preview: string | null; at: number }>>({});
   const [pages, setPages] = useState<Record<string, string | undefined>>({});
   const [online, setOnline] = useState<Record<string, boolean>>({});
-  const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'denied');
+  const [notifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'denied');
 
   const loadList = useCallback(() => {
     const params = new URLSearchParams({ q });
@@ -72,7 +72,7 @@ export default function Inbox() {
   useRealtime(
     (m) => {
       if (m.projectId && m.projectId !== project.id) return;
-      if (m.type === 'message.new' || m.type === 'conversation.updated' || m.type === 'conversation.read') loadList();
+      if (m.type === 'message.new' || m.type === 'conversation.updated' || m.type === 'conversation.read' || m.type === 'resync') loadList();
       if (m.type === 'typing' && m.from === 'visitor') {
         setTyping((t) => ({ ...t, [m.personId]: m.typing ? { preview: m.preview, at: Date.now() } : undefined! }));
       }
@@ -112,9 +112,9 @@ export default function Inbox() {
             <h1 className="text-[18px] font-semibold tracking-tight">Inbox</h1>
             {notifPerm === 'default' && (
               <button
-                onClick={() => Notification.requestPermission().then(setNotifPerm)}
+                onClick={() => nav('/phone')}
                 className="flex items-center gap-1 text-[12px] text-muted hover:text-ink"
-                title="Get a desktop notification when a visitor writes"
+                title="Get a notification when a visitor writes"
               >
                 <Bell className="size-3.5" /> Notify me
               </button>
@@ -247,6 +247,10 @@ function Thread({
   useRealtime(
     (m) => {
       if (!d) return;
+      if (m.type === 'resync') {
+        load();
+        if (!document.hidden) api(`/api/conversations/${id}/read`, { method: 'POST' }).then(onChanged);
+      }
       if (m.type === 'message.new' && m.conversation?.id === id) {
         setD((cur) => (cur && !cur.messages.some((x) => x.id === m.message.id) ? { ...cur, conversation: { ...cur.conversation, ...m.conversation }, messages: [...cur.messages, m.message] } : cur));
         if (m.message.sender === 'visitor' && !document.hidden) api(`/api/conversations/${id}/read`, { method: 'POST' });

@@ -17,11 +17,13 @@ import {
   Wifi,
   WifiOff,
   HardDrive,
+  Smartphone,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useApp, useRealtime } from '../lib/store';
 import { api } from '../lib/api';
 import { desktopNotify, ping } from '../lib/notify';
+import { currentSubscription, setBadge, turnOffPushHere } from '../lib/push';
 import { visitorName } from '../lib/format';
 import { Logo } from './Logo';
 import { Avatar } from './Avatar';
@@ -89,6 +91,13 @@ export default function Layout() {
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
 
+  // A tap on a notification while hostpog is open: go to that chat.
+  useEffect(() => {
+    const open = (e: MessageEvent) => e.data?.type === 'hostpog:open' && typeof e.data.url === 'string' && e.data.url.startsWith('/') && nav(e.data.url);
+    navigator.serviceWorker?.addEventListener('message', open);
+    return () => navigator.serviceWorker?.removeEventListener('message', open);
+  }, [nav]);
+
   // Keep the inbox badge fresh everywhere in the app.
   const loadUnread = () =>
     api(`/api/projects/${project.id}/conversations?status=open`).then((d) =>
@@ -98,15 +107,18 @@ export default function Layout() {
     loadUnread();
   }, [project.id]);
   useRealtime((m) => {
+    if (m.type === 'resync') loadUnread();
     if (m.projectId === project.id && (m.type === 'message.new' || m.type === 'conversation.read' || m.type === 'conversation.updated')) loadUnread();
     if (m.type === 'message.new' && m.message?.sender === 'visitor') {
       const viewing = location.pathname === `/inbox/${m.conversation.id}` && !document.hidden;
       if (!viewing) ping();
-      desktopNotify(visitorName(m.conversation), m.message.body, () => nav(`/inbox/${m.conversation.id}`));
+      // With push on, this device already gets a notification from the server.
+      currentSubscription().then((s) => s || desktopNotify(visitorName(m.conversation), m.message.body, () => nav(`/inbox/${m.conversation.id}`)));
     }
   }, [project.id]);
 
   useEffect(() => {
+    setBadge(unreadTotal);
     document.title = unreadTotal ? `(${unreadTotal}) hostpog` : 'hostpog';
   }, [unreadTotal]);
 
@@ -180,6 +192,7 @@ export default function Layout() {
             <NavItem to="/install" icon={<Code2 className="size-4" />} label="Install & project" />
             <NavItem to="/team" icon={<Users className="size-4" />} label="Team" />
             <NavItem to="/storage" icon={<HardDrive className="size-4" />} label="Storage" />
+            <NavItem to="/phone" icon={<Smartphone className="size-4" />} label="Phone" />
           </Section>
         </nav>
 
@@ -207,6 +220,7 @@ export default function Layout() {
               <MenuItem
                 icon={<LogOut className="size-4" />}
                 onClick={async () => {
+                  await turnOffPushHere();
                   await api('/api/auth/logout', { method: 'POST' });
                   location.href = '/';
                 }}

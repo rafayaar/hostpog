@@ -54,13 +54,17 @@ export function AppProvider({ user: initialUser, children }: { user: User; child
   useEffect(() => {
     let stopped = false;
     let retry = 0;
-    let ping: number | undefined;
+    let opened = false;
+    let timer: number | undefined;
     const connect = () => {
+      let ping: number | undefined;
       const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/agent`);
       wsRef.current = ws;
       ws.onopen = () => {
         retry = 0;
         setConnected(true);
+        if (opened) listeners.current.forEach((fn) => fn({ type: 'resync' }));
+        opened = true;
         ping = window.setInterval(() => ws.readyState === 1 && ws.send('{"type":"ping"}'), 25000);
       };
       ws.onmessage = (e) => {
@@ -74,14 +78,29 @@ export function AppProvider({ user: initialUser, children }: { user: User; child
         listeners.current.forEach((fn) => fn(msg));
       };
       ws.onclose = () => {
-        setConnected(false);
         clearInterval(ping);
-        if (!stopped) setTimeout(connect, Math.min(15000, 800 * 2 ** retry++));
+        if (wsRef.current === ws) setConnected(false);
+        if (!stopped && wsRef.current === ws) timer = window.setTimeout(connect, Math.min(15000, 800 * 2 ** retry++));
       };
     };
     connect();
+    // A phone freezes the page in the background and the socket dies silently. On return, open a new one:
+    // that also reloads what arrived in the meantime.
+    let hiddenAt = 0;
+    const onVisible = () => {
+      if (document.hidden) hiddenAt = Date.now();
+      else if (Date.now() - hiddenAt > 20_000 || wsRef.current?.readyState !== 1) {
+        clearTimeout(timer);
+        const old = wsRef.current;
+        connect();
+        old?.close();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
       wsRef.current?.close();
     };
   }, []);

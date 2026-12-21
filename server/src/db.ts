@@ -144,6 +144,29 @@ const migrations: string[] = [
   update sessions set timezone = country, country = '${JSON.stringify(TIMEZONE_COUNTRY)}'::jsonb ->> country;
   create index sessions_project_country on sessions (project_id, country, started_at desc);
   `,
+  // push notifications and the phone widget
+  `
+  create table push_subscriptions (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references users(id) on delete cascade,
+    endpoint text not null unique,
+    p256dh text not null,
+    auth text not null,
+    label text not null,
+    messages boolean not null default true,
+    visitors boolean not null default false,
+    created_at timestamptz not null default now()
+  );
+
+  create table widget_keys (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references users(id) on delete cascade,
+    project_id uuid not null references projects(id) on delete cascade,
+    key_hash text not null unique,
+    created_at timestamptz not null default now(),
+    last_used_at timestamptz
+  );
+  `,
 ];
 
 export async function migrate() {

@@ -14,6 +14,9 @@ import storageRoutes from './routes/storage.js';
 import { pruneRecordings } from './retention.js';
 import analyticsRoutes from './routes/analytics.js';
 import inboxRoutes from './routes/inbox.js';
+import phoneRoutes from './routes/phone.js';
+import { ensurePushKeys } from './push.js';
+import { watchSockets } from './hub.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Works from src/ (dev) and dist/ (prod): both sit next to ../public.
@@ -45,6 +48,7 @@ await app.register(accountRoutes);
 await app.register(storageRoutes);
 await app.register(analyticsRoutes);
 await app.register(inboxRoutes);
+await app.register(phoneRoutes);
 
 await app.register(fstatic, {
   root: publicDir,
@@ -58,6 +62,8 @@ await app.register(fstatic, {
       set('access-control-allow-origin', '*');
     } else if (path.includes('/app/assets/')) {
       set('cache-control', 'public, max-age=31536000, immutable');
+    } else if (path.endsWith('sw.js')) {
+      set('cache-control', 'no-cache');
     }
   },
 });
@@ -82,6 +88,8 @@ app.setNotFoundHandler((req, reply) => {
 await waitForDb();
 await migrate();
 await ensureSecretKey();
+await ensurePushKeys();
+watchSockets(app.websocketServer.clients);
 
 // Drop recordings past their retention window, once an hour.
 const prune = () => pruneRecordings().catch(() => {});

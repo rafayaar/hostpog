@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { gzipSync } from 'node:zlib';
 import { one, q } from '../db.js';
 import { hub } from '../hub.js';
+import { pushMessage, pushVisitor } from '../push.js';
 import { clampStr, mergeWidget, parseUA, pathOf } from '../util.js';
 
 type Project = { id: string; name: string; widget: any };
@@ -239,6 +240,7 @@ export default async function publicRoutes(app: FastifyInstance) {
     );
     const conversation = await conversationPayload(convo!.id);
     hub.toAgents({ type: 'message.new', projectId: project.id, conversation, message: msg, isNew });
+    pushMessage(conversation, text);
     hub.toVisitor(personId, { type: 'message.new', message: msg, echo: true, clientId: body.clientId });
     return { message: msg, conversationId: convo!.id };
   });
@@ -291,6 +293,7 @@ export default async function publicRoutes(app: FastifyInstance) {
       sessionId: s,
       url,
     };
+    if (!hub.isOnline(personId)) pushVisitor(project.id, personId, url);
     hub.addVisitor(conn);
     socket.send(JSON.stringify({ type: 'agents.presence', online: hub.onlineAgentIds().length > 0 }));
 
