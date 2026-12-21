@@ -13,7 +13,7 @@ export default function Account() {
   const [err, setErr] = useState('');
 
   return (
-    <div className="max-w-[680px] mx-auto px-8 py-8">
+    <div className="max-w-[680px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader title="Account settings" />
       <Card className="mb-4">
         <CardHeader title="Profile" sub="Visitors see your first name and photo when you reply." />

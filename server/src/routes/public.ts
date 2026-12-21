@@ -1,3 +1,4 @@
+import { countryOf } from '../countries.js';
 import type { FastifyInstance } from 'fastify';
 import { gzipSync } from 'node:zlib';
 import { one, q } from '../db.js';
@@ -92,6 +93,7 @@ export default async function publicRoutes(app: FastifyInstance) {
 
     const personId = await upsertPerson(project.id, distinctId, body.person);
     const meta = body.meta || {};
+    const timezone = clampStr(meta.tz, 80);
     const ua = parseUA(String(req.headers['user-agent'] || ''));
     const events: any[] = Array.isArray(body.events) ? body.events.slice(0, 1000) : [];
     const rec: any[] = Array.isArray(body.rec) ? body.rec : [];
@@ -101,8 +103,8 @@ export default async function publicRoutes(app: FastifyInstance) {
     const lastTs = times.length ? Math.max(...times) : now;
 
     await q(
-      `insert into sessions (id, project_id, person_id, started_at, last_activity, entry_url, last_url, referrer, browser, os, device, screen, country)
-       values ($1, $2, $3, to_timestamp($4 / 1000.0), to_timestamp($5 / 1000.0), $6, $6, $7, $8, $9, $10, $11, $12)
+      `insert into sessions (id, project_id, person_id, started_at, last_activity, entry_url, last_url, referrer, browser, os, device, screen, timezone, country)
+       values ($1, $2, $3, to_timestamp($4 / 1000.0), to_timestamp($5 / 1000.0), $6, $6, $7, $8, $9, $10, $11, $12, $13)
        on conflict (id) do update set
          last_activity = greatest(sessions.last_activity, excluded.last_activity),
          last_url = coalesce(excluded.last_url, sessions.last_url),
@@ -119,7 +121,8 @@ export default async function publicRoutes(app: FastifyInstance) {
         ua.os,
         ua.device,
         clampStr(meta.screen, 40),
-        clampStr(meta.tz, 80),
+        timezone,
+        countryOf(timezone, req.headers['cf-ipcountry']),
       ],
     );
 

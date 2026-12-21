@@ -107,6 +107,7 @@ export type Session = {
   device: string | null;
   screen: string | null;
   country: string | null;
+  timezone: string | null;
   pageviews: number;
   event_count: number;
   clicks: number;

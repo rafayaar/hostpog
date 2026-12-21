@@ -10,7 +10,7 @@ import { BarList, TimeChart } from '../components/Chart';
 function Stat({ label, value, d, invert }: { label: string; value: string; d: number | null; invert?: boolean }) {
   const good = d !== null && (invert ? d < 0 : d > 0);
   return (
-    <div className="px-5 py-4">
+    <div className="px-4 sm:px-5 py-3 sm:py-4">
       <div className="text-[12.5px] text-muted">{label}</div>
       <div className="flex items-baseline gap-2 mt-1.5">
         <div className="text-[26px] font-semibold tracking-[-0.02em] tnum">{value}</div>
@@ -42,7 +42,7 @@ export default function Overview() {
   const greet = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
   return (
-    <div className="max-w-[1180px] mx-auto px-8 py-8">
+    <div className="max-w-[1180px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader
         title={`${greet}, ${user.name.split(' ')[0]}`}
         sub={`Here's how ${project.name} is doing.`}
@@ -62,10 +62,10 @@ export default function Overview() {
 
       {empty && <InstallNudge onCheck={reload} />}
 
-      <div className="grid grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 mb-3 sm:mb-4">
         <Link to="/replays" className="col-span-1">
-          <Card className="px-5 py-4 flex items-center gap-4 hover:shadow-pop transition-shadow h-full">
-            <div className={cx('size-10 rounded-xl grid place-items-center', liveCount ? 'bg-ok-50 text-ok' : 'bg-line-2 text-muted')}>
+          <Card className="px-4 sm:px-5 py-4 flex items-center gap-4 hover:shadow-pop transition-shadow h-full">
+            <div className={cx('size-10 rounded-xl shrink-0 max-sm:hidden grid place-items-center', liveCount ? 'bg-ok-50 text-ok' : 'bg-line-2 text-muted')}>
               <Radio className="size-5" />
             </div>
             <div>
@@ -77,8 +77,8 @@ export default function Overview() {
           </Card>
         </Link>
         <Link to="/inbox" className="col-span-1">
-          <Card className="px-5 py-4 flex items-center gap-4 hover:shadow-pop transition-shadow h-full">
-            <div className={cx('size-10 rounded-xl grid place-items-center', data?.conversations.unread ? 'bg-brand-50 text-brand' : 'bg-line-2 text-muted')}>
+          <Card className="px-4 sm:px-5 py-4 flex items-center gap-4 hover:shadow-pop transition-shadow h-full">
+            <div className={cx('size-10 rounded-xl shrink-0 max-sm:hidden grid place-items-center', data?.conversations.unread ? 'bg-brand-50 text-brand' : 'bg-line-2 text-muted')}>
               <Inbox className="size-5" />
             </div>
             <div>
@@ -90,7 +90,7 @@ export default function Overview() {
             </div>
           </Card>
         </Link>
-        <Card className="px-5 py-4 flex items-center gap-4">
+        <Card className="col-span-2 lg:col-span-1 px-4 sm:px-5 py-4 flex items-center gap-4">
           <div className="size-10 rounded-xl grid place-items-center bg-line-2 text-muted">
             <MonitorSmartphone className="size-5" />
           </div>
@@ -102,7 +102,7 @@ export default function Overview() {
       </div>
 
       <Card className="mb-4">
-        <div className="grid grid-cols-5 divide-x divide-line-2 border-b border-line-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x divide-line-2 border-b border-line-2">
           {loading && !data ? (
             [...Array(5)].map((_, i) => (
               <div key={i} className="px-5 py-4">
@@ -136,7 +136,7 @@ export default function Overview() {
         </div>
       </Card>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Card>
           <CardHeader title="Top pages" sub="By pageviews" />
           <BarList rows={data?.pages || []} valueKey="views" labelKey="path" render={(r) => <span className="font-mono text-[12.5px]">{r.path || '/'}</span>} />
@@ -185,7 +185,7 @@ function InstallNudge({ onCheck }: { onCheck: () => void }) {
   const snippet = `<script src="${location.origin}/hostpog.js" data-key="${project.public_key}" async></script>`;
   return (
     <Card className="mb-4 p-5 flex gap-5 items-start border-l-[3px] border-l-brand">
-      <div className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0">
+      <div className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0 max-sm:hidden">
         <Sparkles className="size-5" />
       </div>
       <div className="flex-1 min-w-0">

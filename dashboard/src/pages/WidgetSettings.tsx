@@ -115,6 +115,7 @@ export default function WidgetSettings() {
   const [saved, setSaved] = useState<W>(project.widget);
   const [tab, setTab] = useState<Tab>('Look');
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
+  const [view, setView] = useState<'edit' | 'preview'>('edit'); // below lg only one fits
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -155,26 +156,30 @@ export default function WidgetSettings() {
   };
 
   return (
-    <div className="h-full flex">
-      <div className="w-[460px] shrink-0 flex flex-col border-r border-line bg-panel">
-        <div className="px-6 pt-6">
-          <h1 className="text-[20px] font-semibold tracking-tight">Chat widget</h1>
-          <p className="text-[13px] text-muted mt-1">Make it feel like part of your product. Changes preview live on the right.</p>
-          <div className="flex gap-1 mt-4 -mx-1 border-b border-line-2">
+    <div className="h-full flex flex-col lg:flex-row">
+      <div className="lg:hidden shrink-0 flex items-center justify-between gap-3 px-4 py-3 bg-panel border-b border-line-2">
+        <h1 className="text-[18px] font-semibold tracking-tight">Chat widget</h1>
+        <Segmented value={view} onChange={setView} options={[{ value: 'edit', label: 'Edit' }, { value: 'preview', label: 'Preview' }]} />
+      </div>
+      <div className={cx('lg:w-[460px] flex-1 lg:flex-none min-h-0 flex flex-col lg:border-r border-line bg-panel', view === 'preview' && 'max-lg:hidden')}>
+        <div className="px-4 sm:px-6 lg:pt-6">
+          <h1 className="max-lg:hidden text-[20px] font-semibold tracking-tight">Chat widget</h1>
+          <p className="max-lg:hidden text-[13px] text-muted mt-1">Make it feel like part of your product. Changes preview live on the right.</p>
+          <div className="flex gap-1 mt-1 lg:mt-4 -mx-1 border-b border-line-2 overflow-x-auto no-scrollbar">
             {TABS.map((t) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className={cx('h-9 px-2.5 text-[13px] relative', tab === t ? 'text-ink font-medium' : 'text-muted hover:text-ink')}
+                className={cx('h-10 lg:h-9 px-2.5 text-[13px] relative shrink-0', tab === t ? 'text-ink font-medium' : 'text-muted hover:text-ink')}
               >
                 {t}
-                {tab === t && <span className="absolute left-2 right-2 -bottom-px h-0.5 rounded-full bg-brand" />}
+                {tab === t && <span className="absolute left-2 right-2 bottom-0 h-0.5 rounded-full bg-brand" />}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto scroll-thin px-6">
+        <div className="flex-1 overflow-y-auto scroll-thin px-4 sm:px-6">
           {tab === 'Look' && (
             <>
               <Section title="Brand color" sub="Used for the launcher, header and visitor messages. Text color adjusts automatically for contrast.">
@@ -408,7 +413,7 @@ export default function WidgetSettings() {
           )}
         </div>
 
-        <div className={cx('shrink-0 px-6 py-3.5 border-t border-line flex items-center gap-2 transition-colors', dirty ? 'bg-brand-50/70' : 'bg-panel')}>
+        <div className={cx('shrink-0 px-4 sm:px-6 py-3 lg:py-3.5 border-t border-line flex items-center gap-2 transition-colors', dirty ? 'bg-brand-50/70' : 'bg-panel')}>
           <span className="text-[12.5px] text-muted flex-1">{dirty ? 'You have unsaved changes' : justSaved ? 'Saved. Live on your site within 30 seconds.' : 'All changes saved'}</span>
           {dirty && (
             <Button variant="ghost" icon={<RotateCcw className="size-3.5" />} onClick={() => setW(saved)}>
@@ -421,8 +426,8 @@ export default function WidgetSettings() {
         </div>
       </div>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="h-14 shrink-0 flex items-center justify-between px-6">
+      <div className={cx('flex-1 min-w-0 min-h-0 flex flex-col', view === 'edit' && 'max-lg:hidden')}>
+        <div className="max-lg:hidden h-14 shrink-0 flex items-center justify-between px-6">
           <div className="text-[13px] text-muted">Live preview</div>
           <Segmented
             size="sm"
@@ -434,7 +439,7 @@ export default function WidgetSettings() {
             ]}
           />
         </div>
-        <div className="flex-1 min-h-0 px-6 pb-6 flex items-center justify-center">
+        <div className="flex-1 min-h-0 p-4 lg:px-6 lg:pb-6 lg:pt-0 flex items-center justify-center">
           <div
             className={cx('bg-panel shadow-pop overflow-hidden transition-all duration-300', device === 'mobile' ? 'w-[390px] h-[780px] max-h-full rounded-[38px] ring-[10px] ring-ink' : 'w-full h-full rounded-2xl')}
           >

@@ -75,3 +75,15 @@ export function eventLabel(name: string) {
   if (name === '$identify') return 'Identify';
   return name;
 }
+
+const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(undefined, { type: 'region' }) : null;
+
+/** "PK" -> "Pakistan" */
+export function countryName(code?: string | null) {
+  if (!code) return 'Unknown country';
+  try {
+    return regionNames?.of(code) || code;
+  } catch {
+    return code;
+  }
+}

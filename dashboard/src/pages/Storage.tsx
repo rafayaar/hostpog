@@ -69,7 +69,7 @@ export default function Storage() {
   const estimate = (perDay: number) => perDay * perSession * days;
 
   return (
-    <div className="max-w-[880px] mx-auto px-8 py-8">
+    <div className="max-w-[880px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader title="Storage" sub="Choose how long session recordings are kept. Older recordings are deleted automatically, so disk use stays predictable." />
 
       <Card className="mb-4">
@@ -147,7 +147,7 @@ export default function Storage() {
                 ) : (
                   <div className="text-[13px] text-ink-2 mt-1">No recordings in the last 7 days yet. Here's what {days} days would take:</div>
                 )}
-                <div className="grid grid-cols-3 gap-2 mt-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
                   {[100, 1000, 10000].map((n) => (
                     <div key={n} className="rounded-lg bg-panel border border-line-2 px-3 py-2.5">
                       <div className="text-[12px] text-muted">{num(n)} visits a day</div>
@@ -178,7 +178,7 @@ export default function Storage() {
 
       <Card>
         <CardHeader title="Using now" sub="Space taken by hostpog's database on this server." />
-        <div className="px-5 pb-5 grid grid-cols-3 gap-3">
+        <div className="px-5 pb-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Stat icon={<PlayCircle className="size-4" />} label="Recordings" value={d ? (d.oldestRecording ? bytes(d.recordingBytes) : '0 MB') : null} hint={d ? (d.oldestRecording ? `Oldest: ${timeAgo(d.oldestRecording)}` : 'None yet') : ''} />
           <Stat icon={<Database className="size-4" />} label="Events, chats and people" value={d ? bytes(d.otherBytes) : null} hint="Small, kept forever" />
           <Stat icon={<HardDrive className="size-4" />} label="Database total" value={d ? bytes(d.databaseBytes) : null} hint="Plus about 700 MB for the app itself" />

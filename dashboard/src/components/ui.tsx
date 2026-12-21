@@ -77,14 +77,15 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   );
 });
 
-export function Select({ value, onChange, options, className }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; className?: string }) {
+export function Select({ value, onChange, options, className, label }: { label?: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; className?: string }) {
   return (
     <select
+      aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={cx(
-        'h-8.5 rounded-lg bg-panel pl-3 pr-8 text-[13.5px] shadow-card outline-none appearance-none cursor-pointer',
-        "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2378736a' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")] bg-no-repeat bg-[right_10px_center]",
+        'h-8.5 rounded-lg bg-panel pl-3 pr-8 text-[13.5px] shadow-card outline-none appearance-none cursor-pointer truncate',
+        'select-arrow',
         'focus:shadow-[0_0_0_1px_var(--color-brand),0_0_0_4px_rgba(232,89,12,.14)]',
         className,
       )}
@@ -138,7 +139,7 @@ export function Badge({ children, tone = 'neutral', className }: { children: Rea
 
 export function PageHeader({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="flex items-end justify-between gap-4 mb-6">
+    <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 mb-5 sm:mb-6">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{title}</h1>
         {sub && <p className="text-[13.5px] text-muted mt-1">{sub}</p>}
@@ -157,7 +158,7 @@ export function Segmented<T extends string>({ value, onChange, options, size = '
           type="button"
           onClick={() => onChange(o.value)}
           className={cx(
-            'rounded-md font-medium transition-all inline-flex items-center gap-1.5 justify-center',
+            'rounded-md font-medium whitespace-nowrap transition-all inline-flex items-center gap-1.5 justify-center',
             size === 'sm' ? 'h-6 px-2 text-[12px]' : 'h-7.5 px-3 text-[13px]',
             value === o.value ? 'bg-panel text-ink shadow-[0_1px_2px_rgba(0,0,0,.08),0_0_0_1px_rgba(0,0,0,.04)]' : 'text-muted hover:text-ink',
           )}
@@ -242,7 +243,7 @@ export function Modal({ open, onClose, title, children, footer, width = 440 }: {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/30 backdrop-blur-[2px] fade-up" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-panel rounded-2xl shadow-pop w-full" style={{ maxWidth: width }}>
+      <div className="bg-panel rounded-2xl shadow-pop w-full max-h-full overflow-y-auto" style={{ maxWidth: width }}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <div className="text-[15px] font-semibold">{title}</div>
           <button onClick={onClose} className="size-7 grid place-items-center rounded-md text-muted hover:bg-hover">
@@ -256,7 +257,7 @@ export function Modal({ open, onClose, title, children, footer, width = 440 }: {
   );
 }
 
-export function Menu({ trigger, children, align = 'left' }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right' }) {
+export function Menu({ trigger, children, align = 'left', up }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: 'left' | 'right'; up?: boolean }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -269,7 +270,7 @@ export function Menu({ trigger, children, align = 'left' }: { trigger: (open: bo
     <div ref={ref} className="relative">
       <div onClick={() => setOpen((o) => !o)}>{trigger(open)}</div>
       {open && (
-        <div className={cx('absolute z-40 mt-1.5 min-w-52 bg-panel rounded-xl shadow-pop p-1 fade-up', align === 'right' ? 'right-0' : 'left-0')}>
+        <div className={cx('absolute z-40 min-w-52 bg-panel rounded-xl shadow-pop p-1 fade-up', up ? 'bottom-full mb-1.5' : 'mt-1.5', align === 'right' ? 'right-0' : 'left-0')}>
           {children(() => setOpen(false))}
         </div>
       )}
@@ -279,7 +280,7 @@ export function Menu({ trigger, children, align = 'left' }: { trigger: (open: bo
 
 export function MenuItem({ children, onClick, icon, active }: { children: ReactNode; onClick?: () => void; icon?: ReactNode; active?: boolean }) {
   return (
-    <button onClick={onClick} className="w-full flex items-center gap-2 h-8 px-2.5 rounded-lg text-[13.5px] text-left hover:bg-hover">
+    <button onClick={onClick} className="w-full flex items-center gap-2 h-10 lg:h-8 px-2.5 rounded-lg text-[13.5px] text-left hover:bg-hover">
       {icon && <span className="text-muted">{icon}</span>}
       <span className="flex-1 truncate">{children}</span>
       {active && <Check className="size-3.5 text-brand" />}

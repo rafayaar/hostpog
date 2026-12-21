@@ -13,7 +13,7 @@ export default function Team() {
   const canManage = user.role === 'owner' || user.role === 'admin';
 
   return (
-    <div className="max-w-[880px] mx-auto px-8 py-8">
+    <div className="max-w-[880px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader
         title="Team"
         sub="Everyone here can answer chats and see analytics. Teammates with the dashboard open show as online in the widget."
@@ -21,18 +21,18 @@ export default function Team() {
       />
       <Card className="overflow-hidden">
         {team.map((t) => (
-          <div key={t.id} className="flex items-center gap-3 px-5 py-3.5 border-b border-line-2 last:border-0">
+          <div key={t.id} className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-line-2 last:border-0">
             <Avatar name={t.name} src={t.avatar_url} size={36} online={onlineAgents.includes(t.id)} />
             <div className="flex-1 min-w-0">
               <div className="text-[13.5px] font-medium flex items-center gap-2">
                 {t.name} {t.id === user.id && <span className="text-muted font-normal">(you)</span>}
               </div>
-              <div className="text-[12.5px] text-muted">{t.email}</div>
+              <div className="text-[12.5px] text-muted truncate">{t.email}</div>
             </div>
             <Badge tone={t.role === 'owner' ? 'brand' : 'neutral'} className="capitalize">
               {t.role}
             </Badge>
-            <span className="text-[12px] w-16 text-right">{onlineAgents.includes(t.id) ? <span className="text-ok">Online</span> : <span className="text-faint">Offline</span>}</span>
+            <span className="max-sm:hidden text-[12px] w-16 text-right">{onlineAgents.includes(t.id) ? <span className="text-ok">Online</span> : <span className="text-faint">Offline</span>}</span>
             {canManage && t.role !== 'owner' && t.id !== user.id ? (
               <Button
                 variant="ghost"

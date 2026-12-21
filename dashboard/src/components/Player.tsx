@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Replayer } from 'rrweb';
-import { FastForward, Maximize2, Pause, Play, RotateCcw } from 'lucide-react';
+import { FastForward, Maximize2, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { clock } from '../lib/format';
 import { cx } from './ui';
 
@@ -13,6 +13,9 @@ const markerColor: Record<Marker['kind'], string> = {
   chat: '#15803d',
   identify: '#7c3aed',
 };
+
+/** What rrweb knows about each <video> and <audio> on the recorded page at the current moment. */
+type MediaMap = Map<HTMLMediaElement, { isPlaying: boolean; muted: boolean; loop: boolean }>;
 
 export type PlayerHandle = { seekTo: (absTs: number) => void };
 
@@ -45,6 +48,50 @@ export default function Player({
   const [hover, setHover] = useState<{ x: number; t: number } | null>(null);
   const playingRef = useRef(false);
   playingRef.current = playing;
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
+  const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+  const [hasMedia, setHasMedia] = useState(false);
+  const retried = useRef(new WeakSet<HTMLMediaElement>());
+
+  // rrweb plays, pauses and seeks the page's media. This adds our mute button, keeps
+  // "skip inactivity" from racing through a video someone was watching, and copes with
+  // browsers that refuse to start sound on their own.
+  const syncMedia = useCallback(() => {
+    const r = rep.current as any;
+    if (!r) return;
+    let watching = false;
+    (r.mediaManager?.mediaMap as MediaMap | undefined)?.forEach((state, el) => {
+      if (!el.isConnected) return;
+      setHasMedia(true);
+      if (mutedRef.current && !el.muted) el.muted = true;
+      if (!state.isPlaying || el.ended || el.error || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) return;
+      // A muted loop is a background decoration, not something to slow down for.
+      if (!(state.loop && state.muted)) watching = true;
+      if (el.paused && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && !retried.current.has(el)) {
+        retried.current.add(el);
+        el.play().catch((e) => {
+          if (e.name !== 'NotAllowedError') return;
+          // Show the picture without sound. The sound button turns it on, since that is a real click.
+          mutedRef.current = true;
+          setMuted(true);
+          el.muted = true;
+          el.play().catch(() => {});
+        });
+      }
+    });
+    const skipInactive = skipRef.current && !watching;
+    if (r.config.skipInactive !== skipInactive) r.setConfig({ skipInactive });
+  }, []);
+
+  const toggleMuted = () => {
+    mutedRef.current = !muted;
+    setMuted(!muted);
+    // Setting the speed makes rrweb put every media element back to its recorded volume and state.
+    if (muted) rep.current?.setConfig({ speed });
+    else syncMedia();
+  };
 
   useEffect(() => {
     if (!stage.current || events.length < 2) return;
@@ -62,6 +109,7 @@ export default function Player({
     setTotal(meta.totalTime);
     setStart(meta.startTime);
     setCur(0);
+    setHasMedia(false);
     const metaEv = events.find((e) => e.type === 4);
     if (metaEv?.data?.width) setDim({ width: metaEv.data.width, height: metaEv.data.height });
     r.on('resize', (d: any) => d?.width && setDim({ width: d.width, height: d.height }));
@@ -96,11 +144,12 @@ export default function Player({
       const t = rep.current?.getCurrentTime() ?? 0;
       setCur(Math.min(t, total));
       onTime?.(start + t);
+      syncMedia();
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, total, start, onTime]);
+  }, [playing, total, start, onTime, syncMedia]);
 
   useLayoutEffect(() => {
     const el = frame.current;
@@ -223,7 +272,7 @@ export default function Player({
           >
             <RotateCcw className="size-3.5" />
           </button>
-          <span className="text-[12px] tnum text-white/70 ml-1">
+          <span className="text-[12px] tnum text-white/70 ml-1 whitespace-nowrap">
             {clock(cur)} <span className="text-white/35">/ {clock(total)}</span>
           </span>
           <div className="flex-1" />
@@ -234,9 +283,10 @@ export default function Player({
                 setSkip(v);
                 rep.current?.setConfig({ skipInactive: v });
               }}
-              className={cx('h-7 px-2 rounded-md text-[12px] hover:bg-white/10', skip ? 'text-white' : 'text-white/45')}
+              className={cx('h-7 px-2 rounded-md text-[12px] whitespace-nowrap hover:bg-white/10', skip ? 'text-white' : 'text-white/45')}
             >
-              Skip inactivity {skip ? 'on' : 'off'}
+              <span className="max-sm:hidden">Skip inactivity</span>
+              <span className="sm:hidden">Skip</span> {skip ? 'on' : 'off'}
             </button>
           )}
           <button
@@ -249,9 +299,17 @@ export default function Player({
           >
             {speed}×
           </button>
-          <button onClick={() => shell.current?.requestFullscreen?.()} className="size-8 grid place-items-center rounded-lg hover:bg-white/10" aria-label="Fullscreen">
-            <Maximize2 className="size-3.5" />
-          </button>
+          {hasMedia && (
+            <button onClick={toggleMuted} className="size-8 grid place-items-center rounded-lg hover:bg-white/10" aria-label={muted ? 'Turn sound on' : 'Mute'} title={muted ? 'Turn sound on' : 'Mute'}>
+              {muted ? <VolumeX className="size-4 text-white/60" /> : <Volume2 className="size-4" />}
+            </button>
+          )}
+          {/* iPhones can only show videos in full screen, not pages. */}
+          {document.fullscreenEnabled && (
+            <button onClick={() => shell.current?.requestFullscreen?.()} className="size-8 grid place-items-center rounded-lg hover:bg-white/10" aria-label="Fullscreen">
+              <Maximize2 className="size-3.5" />
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowLeft,
   ArrowUpRight,
   Bell,
   CheckCheck,
@@ -8,6 +9,7 @@ import {
   Clock,
   Globe,
   Inbox as InboxIcon,
+  Info,
   Mail,
   MessageSquare,
   PlayCircle,
@@ -16,10 +18,12 @@ import {
   Search,
   StickyNote,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { api, type Conversation, type EventRow, type Message, type Session } from '../lib/api';
 import { useApp, useRealtime } from '../lib/store';
-import { duration, eventLabel, shortUrl, timeAgo, visitorName } from '../lib/format';
+import { useExtraWide, useTouch, useWide } from '../lib/useMedia';
+import { countryName, duration, eventLabel, shortUrl, timeAgo, visitorName } from '../lib/format';
 import { Avatar, VisitorAvatar } from '../components/Avatar';
 import { Badge, Button, Empty, Input, Menu, MenuItem, Skeleton, cx } from '../components/ui';
 import Player, { markersFromEvents } from '../components/Player';
@@ -33,6 +37,7 @@ export default function Inbox() {
   const { project, user } = useApp();
   const { id } = useParams();
   const nav = useNavigate();
+  const wide = useWide();
   const [filter, setFilter] = useState<Filter>('open');
   const [q, setQ] = useState('');
   const [list, setList] = useState<Conversation[] | null>(null);
@@ -59,10 +64,10 @@ export default function Inbox() {
     loadList();
   }, [loadList]);
 
-  // Open the newest conversation when landing on the inbox.
+  // Open the newest conversation when landing on the inbox. Small screens start on the list.
   useEffect(() => {
-    if (!id && list?.length) nav(`/inbox/${list[0].id}`, { replace: true });
-  }, [id, list, nav]);
+    if (wide && !id && list?.length) nav(`/inbox/${list[0].id}`, { replace: true });
+  }, [wide, id, list, nav]);
 
   useRealtime(
     (m) => {
@@ -101,7 +106,7 @@ export default function Inbox() {
 
   return (
     <div className="h-full flex bg-panel">
-      <div className="w-[320px] shrink-0 border-r border-line flex flex-col bg-canvas/40">
+      <div className={cx('w-full lg:w-[320px] shrink-0 lg:border-r border-line flex-col bg-canvas/40', id ? 'hidden lg:flex' : 'flex')}>
         <div className="px-4 pt-5 pb-3">
           <div className="flex items-center justify-between">
             <h1 className="text-[18px] font-semibold tracking-tight">Inbox</h1>
@@ -116,12 +121,12 @@ export default function Inbox() {
             )}
           </div>
           <Input icon={<Search className="size-4" />} placeholder="Search messages and people" value={q} onChange={(e) => setQ(e.target.value)} className="mt-3" />
-          <div className="flex gap-1 mt-3 -mx-1 overflow-x-auto">
+          <div className="flex gap-1 mt-3 -mx-1 px-1 py-0.5 overflow-x-auto no-scrollbar">
             {tabs.map((t) => (
               <button
                 key={t.key}
                 onClick={() => setFilter(t.key)}
-                className={cx('h-7 px-2.5 rounded-md text-[12.5px] flex items-center gap-1.5 whitespace-nowrap', filter === t.key ? 'bg-panel shadow-card font-medium text-ink' : 'text-muted hover:text-ink')}
+                className={cx('h-9 lg:h-7 px-2.5 rounded-md text-[13.5px] lg:text-[12.5px] flex items-center gap-1.5 whitespace-nowrap', filter === t.key ? 'bg-panel shadow-card font-medium text-ink' : 'text-muted hover:text-ink')}
               >
                 {t.label}
                 {!!t.count && <span className="text-[11px] text-faint tnum">{t.count}</span>}
@@ -195,7 +200,7 @@ export default function Inbox() {
       {id ? (
         <Thread key={id} id={id} typing={typing} online={online} pages={pages} onChanged={loadList} />
       ) : (
-        <div className="flex-1 grid place-items-center">
+        <div className="flex-1 hidden lg:grid place-items-center">
           <Empty icon={<MessageSquare className="size-5" />} title="No conversation selected">
             When a visitor writes through the chat widget, you'll see their message here along with what they were doing on your site.
           </Empty>
@@ -219,6 +224,10 @@ function Thread({
   onChanged: () => void;
 }) {
   const { user, team, send, project } = useApp();
+  const nav = useNavigate();
+  const extraWide = useExtraWide();
+  const touch = useTouch();
+  const [showInfo, setShowInfo] = useState(false);
   const [d, setD] = useState<Detail | null>(null);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'reply' | 'note'>('reply');
@@ -265,8 +274,18 @@ function Thread({
     if (el) el.scrollTop = el.scrollHeight;
   }, [d?.messages.length, typing[d?.conversation.person_id || '']?.preview]);
 
-  if (error) return <div className="flex-1 grid place-items-center text-muted">{error}</div>;
-  if (!d) return <div className="flex-1" />;
+  const back = (
+    <button onClick={() => nav('/inbox')} aria-label="Back to all chats" className="lg:hidden size-10 -ml-2.5 -mr-1.5 shrink-0 grid place-items-center rounded-lg text-ink-2 hover:bg-hover">
+      <ArrowLeft className="size-5" />
+    </button>
+  );
+  if (error || !d)
+    return (
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="lg:hidden h-14 shrink-0 flex items-center px-4 border-b border-line">{back}</div>
+        <div className="flex-1 grid place-items-center text-muted">{error}</div>
+      </div>
+    );
 
   const c = d.conversation;
   const isOn = online[c.person_id] ?? c.online;
@@ -300,7 +319,8 @@ function Thread({
   return (
     <>
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="h-16 shrink-0 flex items-center gap-3 px-5 border-b border-line">
+        <div className="h-14 lg:h-16 shrink-0 flex items-center gap-2 sm:gap-3 px-4 lg:px-5 border-b border-line">
+          {back}
           <VisitorAvatar p={c} size={36} online={isOn} />
           <div className="min-w-0 flex-1">
             <div className="text-[14.5px] font-semibold truncate">{name}</div>
@@ -317,8 +337,8 @@ function Thread({
           <Menu
             align="right"
             trigger={() => (
-              <Button size="sm" variant="ghost" icon={c.assignee_name ? <Avatar name={c.assignee_name} src={c.assignee_avatar} size={18} /> : <UserPlus className="size-3.5" />}>
-                {c.assignee_name ? (c.assignee_id === user.id ? 'You' : c.assignee_name) : 'Assign'}
+              <Button size="sm" variant="ghost" aria-label={c.assignee_name ? `Assigned to ${c.assignee_name}. Change` : 'Assign'} className="max-sm:!h-9 max-sm:!px-2" icon={c.assignee_name ? <Avatar name={c.assignee_name} src={c.assignee_avatar} size={18} /> : <UserPlus className="size-3.5" />}>
+                <span className="max-sm:hidden">{c.assignee_name ? (c.assignee_id === user.id ? 'You' : c.assignee_name) : 'Assign'}</span>
               </Button>
             )}
           >
@@ -339,17 +359,22 @@ function Thread({
             )}
           </Menu>
           {c.status === 'open' ? (
-            <Button size="sm" variant="dark" icon={<CheckCircle2 className="size-3.5" />} onClick={() => patch({ status: 'resolved' })}>
+            <Button size="sm" variant="dark" className="max-sm:!h-9" icon={<CheckCircle2 className="size-3.5" />} onClick={() => patch({ status: 'resolved' })}>
               Resolve
             </Button>
           ) : (
-            <Button size="sm" icon={<RotateCcw className="size-3.5" />} onClick={() => patch({ status: 'open' })}>
+            <Button size="sm" className="max-sm:!h-9" icon={<RotateCcw className="size-3.5" />} onClick={() => patch({ status: 'open' })}>
               Reopen
             </Button>
           )}
+          {!extraWide && (
+            <button onClick={() => setShowInfo(true)} aria-label="Visitor details and replay" className="size-9 -mr-2 shrink-0 grid place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink">
+              <Info className="size-5" />
+            </button>
+          )}
         </div>
 
-        <div ref={scroller} className="flex-1 overflow-y-auto scroll-thin px-6 py-5 bg-canvas/40">
+        <div ref={scroller} className="flex-1 overflow-y-auto scroll-thin px-4 sm:px-6 py-5 bg-canvas/40">
           <div className="max-w-[720px] mx-auto">
             {d.messages.map((m, i) => {
               const prev = d.messages[i - 1];
@@ -388,7 +413,7 @@ function Thread({
           </div>
         </div>
 
-        <div className="shrink-0 px-6 pb-5 pt-3 bg-canvas/40">
+        <div className="shrink-0 px-3 sm:px-6 pt-2 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-5 bg-canvas/40">
           <div className={cx('max-w-[720px] mx-auto rounded-2xl shadow-card transition-colors', mode === 'note' ? 'bg-[#fff9e8]' : 'bg-panel')}>
             <div className="flex items-center gap-1 px-2.5 pt-2">
               <button onClick={() => setMode('reply')} className={cx('h-7 px-2.5 rounded-md text-[12.5px] flex items-center gap-1.5', mode === 'reply' ? 'bg-line-2 font-medium' : 'text-muted hover:text-ink')}>
@@ -402,7 +427,7 @@ function Thread({
             </div>
             <textarea
               ref={ta}
-              autoFocus
+              autoFocus={!touch}
               value={text}
               onChange={(e) => {
                 setText(e.target.value);
@@ -412,20 +437,21 @@ function Thread({
                 }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                if (e.key === 'Enter' && !touch && !e.shiftKey && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   submit();
                 }
               }}
-              rows={3}
+              rows={touch ? 2 : 3}
               placeholder={mode === 'reply' ? `Reply to ${name.split(' ')[0]}…` : 'Write a note only your team can see…'}
               className="w-full resize-none bg-transparent outline-none px-4 pt-2 pb-1 text-[14px] placeholder:text-faint"
             />
-            <div className="flex items-center justify-between px-3 pb-2.5">
-              <span className="text-[11.5px] text-faint">
-                {mode === 'reply' ? (isOn ? 'Delivered instantly to their browser' : 'They will see it next time they open the chat') : 'Only visible to your team'} · Enter to send
+            <div className="flex items-center justify-between gap-3 px-3 pb-2.5">
+              <span className="text-[11.5px] text-faint min-w-0">
+                {mode === 'reply' ? (isOn ? 'Delivered instantly to their browser' : 'They will see it next time they open the chat') : 'Only visible to your team'}
+                {!touch && ' · Enter to send'}
               </span>
-              <Button size="sm" variant={mode === 'note' ? 'dark' : 'primary'} onClick={submit} loading={sending} disabled={!text.trim()}>
+              <Button size="sm" className="max-sm:!h-9 max-sm:!px-4" variant={mode === 'note' ? 'dark' : 'primary'} onClick={submit} loading={sending} disabled={!text.trim()}>
                 {mode === 'note' ? 'Add note' : 'Send'}
               </Button>
             </div>
@@ -433,7 +459,8 @@ function Thread({
         </div>
       </div>
 
-      <VisitorPanel d={d} online={!!isOn} page={pages[c.person_id]} projectId={project.id} />
+      {/* Only mounted when visible, so phones don't download the recording for every chat. */}
+      {(extraWide || showInfo) && <VisitorPanel d={d} online={!!isOn} page={pages[c.person_id]} projectId={project.id} onClose={extraWide ? undefined : () => setShowInfo(false)} />}
     </>
   );
 }
@@ -465,7 +492,7 @@ function MessageRow({ m, grouped, visitor, seen }: { m: Message; grouped: boolea
             <Avatar name={m.agent_name || 'Agent'} src={m.agent_avatar} size={28} />
           ))}
       </div>
-      <div className={cx('max-w-[70%] flex flex-col', mine && 'items-end')}>
+      <div className={cx('max-w-[82%] sm:max-w-[70%] min-w-0 flex flex-col', mine && 'items-end')}>
         {!grouped && (
           <div className="text-[11.5px] text-muted mb-1 px-1">
             {label} <span className="text-faint">· {time}</span>
@@ -493,7 +520,7 @@ function MessageRow({ m, grouped, visitor, seen }: { m: Message; grouped: boolea
   );
 }
 
-function VisitorPanel({ d, online, page, projectId }: { d: Detail; online: boolean; page?: string; projectId: string }) {
+function VisitorPanel({ d, online, page, projectId, onClose }: { d: Detail; online: boolean; page?: string; projectId: string; onClose?: () => void }) {
   const c = d.conversation;
   const replaySession = d.session?.has_recording ? d.session : d.sessions.find((s) => s.has_recording) || null;
   const [rec, setRec] = useState<any[] | null>(null);
@@ -511,7 +538,20 @@ function VisitorPanel({ d, online, page, projectId }: { d: Detail; online: boole
   const s = d.session || d.sessions[0];
 
   return (
-    <aside className="w-[360px] shrink-0 border-l border-line overflow-y-auto scroll-thin bg-canvas/40">
+    <aside
+      className={cx(
+        'overflow-y-auto scroll-thin border-l border-line',
+        onClose ? 'fixed inset-y-0 right-0 z-40 w-full sm:w-[380px] bg-canvas shadow-pop fade-up pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]' : 'w-[360px] shrink-0 bg-canvas/40',
+      )}
+    >
+      {onClose && (
+        <div className="sticky top-0 z-10 h-14 flex items-center justify-between pl-5 pr-3 border-b border-line bg-canvas">
+          <div className="text-[15px] font-semibold">Visitor details</div>
+          <button onClick={onClose} aria-label="Close visitor details" className="size-10 grid place-items-center rounded-lg text-muted hover:bg-hover">
+            <X className="size-5" />
+          </button>
+        </div>
+      )}
       <div className="p-5 border-b border-line">
         <div className="flex items-center gap-3">
           <VisitorAvatar p={c} size={44} online={online} />
@@ -540,7 +580,7 @@ function VisitorPanel({ d, online, page, projectId }: { d: Detail; online: boole
               </div>
               {s.country && (
                 <div className="flex items-center gap-2">
-                  <Globe className="size-3.5 text-muted" /> {s.country}
+                  <Globe className="size-3.5 text-muted" /> {countryName(s.country)}
                 </div>
               )}
             </>

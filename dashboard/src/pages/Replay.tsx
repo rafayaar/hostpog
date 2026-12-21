@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Eye, Fingerprint, Globe, MessageCircle, MousePointerClick, Sparkles, Trash2 } from 'lucide-react';
 import { api, type EventRow, type Session } from '../lib/api';
 import { useApp, useAsync } from '../lib/store';
-import { duration, eventLabel, shortUrl, timeAgo, visitorName } from '../lib/format';
+import { countryName, duration, eventLabel, shortUrl, timeAgo, visitorName } from '../lib/format';
 import { Badge, Button, Card, Skeleton, cx } from '../components/ui';
 import { VisitorAvatar } from '../components/Avatar';
 import Player, { markersFromEvents, type PlayerHandle } from '../components/Player';
@@ -28,6 +28,7 @@ export default function Replay() {
   const [filter, setFilter] = useState<'all' | 'pages' | 'custom'>('all');
   const onTime = useCallback((t: number) => setNow(t), []);
   const listRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<HTMLDivElement>(null);
 
   const events = meta.data?.events || [];
   const markers = useMemo(() => markersFromEvents(events), [events]);
@@ -35,14 +36,14 @@ export default function Replay() {
   const s = meta.data?.session;
 
   return (
-    <div className="h-full flex">
-      <div className="flex-1 min-w-0 flex flex-col p-5 pr-3">
+    <div className="flex flex-col lg:flex-row lg:h-full">
+      <div className="lg:flex-1 min-w-0 flex flex-col p-4 pb-3 lg:p-5 lg:pr-3">
         <div className="flex items-center gap-3 mb-3">
-          <Button variant="ghost" size="sm" icon={<ArrowLeft className="size-4" />} onClick={() => nav('/replays')}>
+          <Button variant="ghost" size="sm" icon={<ArrowLeft className="size-4" />} onClick={() => (history.state?.idx > 0 ? nav(-1) : nav('/replays'))} className="shrink-0">
             Replays
           </Button>
           {s && (
-            <div className="text-[13px] text-muted truncate">
+            <div className="text-[13px] text-muted truncate min-w-0">
               <span className="font-mono text-ink-2">{shortUrl(s.entry_url)}</span> · {new Date(s.started_at).toLocaleString()}
             </div>
           )}
@@ -60,7 +61,7 @@ export default function Replay() {
             Delete
           </Button>
         </div>
-        <div className="flex-1 min-h-0">
+        <div ref={playerRef} className="h-[52dvh] lg:h-auto lg:flex-1 lg:min-h-0 scroll-mt-4">
           {rec.data ? (
             <Player events={rec.data.events} markers={markers} onReady={(h) => (handle.current = h)} onTime={onTime} />
           ) : (
@@ -69,7 +70,7 @@ export default function Replay() {
         </div>
       </div>
 
-      <aside className="w-[340px] shrink-0 flex flex-col py-5 pr-5 pl-2 gap-3 min-h-0">
+      <aside className="lg:w-[340px] shrink-0 flex flex-col px-4 pb-5 lg:py-5 lg:pr-5 lg:pl-2 gap-3 min-h-0">
         <Card className="p-4">
           {s ? (
             <>
@@ -98,7 +99,7 @@ export default function Replay() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Globe className="size-3.5" /> {s.referrer ? new URL(s.referrer).host : 'Direct visit'}
-                  {s.country && <span className="text-muted">· {s.country}</span>}
+                  {s.country && <span className="text-muted">· {countryName(s.country)}</span>}
                 </div>
                 {s.has_chat && (
                   <Link to="/inbox" className="flex items-center gap-2 text-ok font-medium">
@@ -112,7 +113,7 @@ export default function Replay() {
           )}
         </Card>
 
-        <Card className="flex-1 min-h-0 flex flex-col">
+        <Card className="max-lg:max-h-[420px] lg:flex-1 min-h-0 flex flex-col">
           <div className="flex items-center justify-between px-4 pt-3.5 pb-2">
             <div className="text-[13.5px] font-semibold">Activity</div>
             <div className="flex gap-1">
@@ -130,7 +131,10 @@ export default function Replay() {
               return (
                 <button
                   key={e.id}
-                  onClick={() => handle.current?.seekTo(e.t)}
+                  onClick={() => {
+                    handle.current?.seekTo(e.t);
+                    playerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                  }}
                   className={cx('w-full flex items-start gap-2.5 px-2 py-2 rounded-lg text-left transition-colors', active ? 'bg-brand-50' : 'hover:bg-canvas')}
                 >
                   <span className={cx('mt-0.5 size-6 rounded-md grid place-items-center shrink-0', e.name.startsWith('$') ? 'bg-line-2 text-ink-2' : 'bg-brand-100 text-brand-600')}>

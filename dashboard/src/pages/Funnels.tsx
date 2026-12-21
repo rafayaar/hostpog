@@ -54,9 +54,9 @@ export default function Funnels() {
   const first = result?.steps[0]?.count || 0;
 
   return (
-    <div className="max-w-[1180px] mx-auto px-8 py-8">
+    <div className="max-w-[1180px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader title="Funnels" sub="See where visitors drop off between steps, in order, per person." />
-      <div className="grid grid-cols-[360px_1fr] gap-4 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-4 items-start">
         <div className="space-y-4">
           <Card className="p-4">
             <Input value={name} onChange={(e) => setName(e.target.value)} className="[&_input]:font-semibold [&_input]:shadow-none [&_input]:px-0 [&_input]:text-[15px] mb-3" />
@@ -97,7 +97,7 @@ export default function Funnels() {
                 ))}
               </datalist>
             </div>
-            <div className="flex gap-2 mt-3 pl-8">
+            <div className="flex flex-wrap gap-2 mt-3 sm:pl-8">
               <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setSteps([...steps, { type: 'event', value: '' }])} disabled={steps.length >= 10}>
                 Add step
               </Button>
@@ -136,7 +136,7 @@ export default function Funnels() {
                   >
                     <Filter className="size-3.5 text-muted" /> {f.name} <span className="text-faint text-[12px]">{f.steps.length} steps</span>
                   </button>
-                  <button onClick={() => persist(saved.filter((x) => x.id !== f.id))} className="size-7 grid place-items-center rounded-md text-faint opacity-0 group-hover:opacity-100 hover:text-bad">
+                  <button onClick={() => persist(saved.filter((x) => x.id !== f.id))} className="size-7 grid place-items-center rounded-md text-faint [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:text-bad" aria-label={`Delete ${f.name}`}>
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>
@@ -145,7 +145,7 @@ export default function Funnels() {
           )}
         </div>
 
-        <Card className="p-6 min-h-[420px]">
+        <Card className="p-4 sm:p-6 lg:min-h-[420px]">
           {error && <div className="text-[13px] text-bad bg-bad-50 rounded-lg px-3 py-2 mb-4">{error}</div>}
           {!result ? null : first === 0 ? (
             <Empty icon={<Filter className="size-5" />} title="Nobody entered this funnel yet">
@@ -153,12 +153,12 @@ export default function Funnels() {
             </Empty>
           ) : (
             <>
-              <div className="flex items-baseline justify-between mb-6">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-6">
                 <div>
                   <div className="text-[12.5px] text-muted">Overall conversion</div>
                   <div className="text-[30px] font-semibold tracking-tight tnum">{pct(result.steps[result.steps.length - 1].conversion)}</div>
                 </div>
-                <div className="text-right text-[12.5px] text-muted">
+                <div className="sm:text-right text-[12.5px] text-muted">
                   {num(result.steps[result.steps.length - 1].count)} of {num(first)} people completed every step
                 </div>
               </div>
@@ -166,7 +166,7 @@ export default function Funnels() {
                 {result.steps.map((s, i) => (
                   <div key={i}>
                     {i > 0 && (
-                      <div className="flex items-center gap-3 py-2 pl-9 text-[12px] text-muted">
+                      <div className="flex flex-wrap items-center gap-x-3 py-2 pl-9 text-[12px] text-muted">
                         <ArrowDown className="size-3.5" />
                         <span>
                           <b className="text-ink-2 font-semibold">{pct(s.fromPrevious)}</b> continued
@@ -177,13 +177,13 @@ export default function Funnels() {
                     )}
                     <div className="flex items-center gap-3">
                       <span className="size-6 rounded-md bg-line-2 grid place-items-center text-[12px] font-semibold tnum shrink-0">{i + 1}</span>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between text-[13px] mb-1.5">
-                          <span className="flex items-center gap-1.5 font-medium">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-3 text-[13px] mb-1.5">
+                          <span className="flex items-center gap-1.5 font-medium min-w-0">
                             {s.type === 'pageview' ? <Eye className="size-3.5 text-muted" /> : <Sparkles className="size-3.5 text-brand" />}
-                            {s.type === 'pageview' ? 'Viewed' : 'Did'} <span className="font-mono text-[12.5px]">{s.type === 'event' ? eventLabel(s.value) : s.value}</span>
+                            {s.type === 'pageview' ? 'Viewed' : 'Did'} <span className="font-mono text-[12.5px] truncate">{s.type === 'event' ? eventLabel(s.value) : s.value}</span>
                           </span>
-                          <span className="tnum">
+                          <span className="tnum whitespace-nowrap">
                             <b>{num(s.count)}</b> <span className="text-muted">· {pct(s.conversion)}</span>
                           </span>
                         </div>

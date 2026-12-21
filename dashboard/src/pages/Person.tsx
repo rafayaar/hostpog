@@ -12,34 +12,34 @@ export default function Person() {
   const { id } = useParams();
   const { project } = useApp();
   const { data } = useAsync((signal) => api(`/api/projects/${project.id}/persons/${id}`, { signal }), [id]);
-  if (!data) return <div className="max-w-[1180px] mx-auto px-8 py-8"><Skeleton className="h-40" /></div>;
+  if (!data) return <div className="max-w-[1180px] mx-auto px-4 py-5 sm:px-8 sm:py-8"><Skeleton className="h-40" /></div>;
   const p = data.person;
   const props = Object.entries(p.properties || {});
 
   return (
-    <div className="max-w-[1180px] mx-auto px-8 py-8">
+    <div className="max-w-[1180px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <Link to="/people">
         <Button variant="ghost" size="sm" icon={<ArrowLeft className="size-4" />} className="mb-4 -ml-2">
           People
         </Button>
       </Link>
-      <div className="flex items-center gap-4 mb-6">
+      <div className="flex flex-wrap items-center gap-4 mb-6">
         <VisitorAvatar p={p} size={56} online={p.online} />
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">{visitorName(p)}</h1>
+        <div className="min-w-0 max-sm:basis-[calc(100%-72px)] [overflow-wrap:anywhere]">
+          <h1 className="text-[22px] font-semibold tracking-tight break-words">{visitorName(p)}</h1>
           <div className="text-[13.5px] text-muted">
             {p.email || 'Anonymous'} · first seen {timeAgo(p.first_seen)} · {p.online ? <span className="text-ok">online now</span> : `last seen ${timeAgo(p.last_seen)}`}
           </div>
         </div>
-        <div className="flex-1" />
+        <div className="hidden sm:block flex-1" />
         {data.conversations[0] && (
           <Link to={`/inbox/${data.conversations[0].id}`}>
             <Button icon={<MessageSquare className="size-4" />}>Open conversation</Button>
           </Link>
         )}
       </div>
-      <div className="grid grid-cols-[1fr_340px] gap-4 items-start">
-        <div className="space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+        <div className="space-y-4 min-w-0">
           <Card>
             <CardHeader title="Sessions" sub={`${data.sessions.length} most recent`} />
             <div className="px-2 pb-2">
@@ -47,11 +47,11 @@ export default function Person() {
                 <Link key={s.id} to={`/replays/${s.id}`} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-canvas">
                   <PlayCircle className={cx('size-4', s.has_recording ? 'text-brand' : 'text-faint')} />
                   <span className="font-mono text-[12.5px] flex-1 truncate">{shortUrl(s.entry_url)}</span>
-                  <span className="text-[12.5px] text-muted flex items-center gap-1.5">
+                  <span className="max-sm:hidden text-[12.5px] text-muted flex items-center gap-1.5">
                     <DeviceIcon device={s.device} /> {s.browser}
                   </span>
-                  <span className="text-[12.5px] tnum w-16 text-right">{duration(s.duration)}</span>
-                  <span className="text-[12.5px] text-muted w-24 text-right">{timeAgo(s.started_at)}</span>
+                  <span className="text-[12.5px] tnum sm:w-16 text-right">{duration(s.duration)}</span>
+                  <span className="text-[12.5px] text-muted sm:w-24 text-right whitespace-nowrap">{timeAgo(s.started_at)}</span>
                 </Link>
               ))}
             </div>
@@ -64,9 +64,9 @@ export default function Person() {
                   <span className={cx('size-6 rounded-md grid place-items-center', e.name.startsWith('$') ? 'bg-line-2 text-ink-2' : 'bg-brand-100 text-brand-600')}>
                     <EventIcon name={e.name} />
                   </span>
-                  <span className="text-[13px] font-medium">{eventLabel(e.name)}</span>
+                  <span className="text-[13px] font-medium whitespace-nowrap">{eventLabel(e.name)}</span>
                   <span className="font-mono text-[12px] text-muted truncate flex-1">{e.name === '$click' ? e.properties.text : e.path}</span>
-                  <span className="text-[12px] text-muted">{timeAgo(e.ts)}</span>
+                  <span className="text-[12px] text-muted whitespace-nowrap">{timeAgo(e.ts)}</span>
                 </div>
               ))}
             </div>

@@ -48,6 +48,8 @@ Your data stays on your server. There are no monthly fees.
 
 **Analytics and recordings**
 - Watch recordings of visits, with speed controls and skipping of idle time
+- Images, videos and sound from your pages play inside the recording, with a mute button
+- Filter recordings by country, length, page or person
 - Passwords and form fields are hidden in recordings by default
 - Visitors, page views, sessions, bounce rate, top pages, sources and devices
 - Custom events, funnels (where people drop off) and a profile per visitor
@@ -282,6 +284,8 @@ Nothing is required. To change something, put it in a file named `.env` in the `
 | Port 8080 is already in use | Add `PORT=8090` to `.env`, run `docker compose up -d`, and use port 8090 in your Nginx or Caddy config. |
 | No chat bubble on my website | Check the browser console. A 404 on `/api/public/config` means the `data-key` is wrong. Also check that **Chat widget → Behavior** has the widget turned on. |
 | Chat doesn't update live | Your web server must forward WebSockets. The Nginx config above already does. |
+| A picture or video is missing in a recording | hostpog loads media from your website's own address, so the file must still be online and open without a login. Embedded players like YouTube and streamed video (HLS, DASH) can't be played back. |
+| A visitor's country is wrong | It comes from the time zone of their browser (or from Cloudflare, if your hostpog is behind it), so travellers can show up under their home country. |
 | Recordings are empty or missing | Wait 10 seconds after opening a page. Behind Nginx, make sure `client_max_body_size 20m;` is in your config. |
 | HTTPS doesn't work | The DNS A record must point at your server, and ports 80 and 443 must be open. |
 | I forgot my password | Another admin can remove and re-add you from **Team**. If you're the only admin, see [AGENTS.md](AGENTS.md#troubleshooting). |

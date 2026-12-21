@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { config } from './config.js';
+import { TIMEZONE_COUNTRY } from './countries.js';
 
 export const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 20 });
 
@@ -135,6 +136,13 @@ const migrations: string[] = [
     key text primary key,
     value text not null
   );
+  `,
+  // sessions.country used to hold the browser time zone. Keep that in its own column and
+  // turn country into a real two-letter code.
+  `
+  alter table sessions add column timezone text;
+  update sessions set timezone = country, country = '${JSON.stringify(TIMEZONE_COUNTRY)}'::jsonb ->> country;
+  create index sessions_project_country on sessions (project_id, country, started_at desc);
   `,
 ];
 

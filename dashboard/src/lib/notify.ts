@@ -21,7 +21,12 @@ export function ping() {
 
 export function desktopNotify(title: string, body: string, onClick?: () => void) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !document.hidden) return;
-  const n = new Notification(title, { body, tag: 'hostpog-' + title, silent: true });
+  let n: Notification;
+  try {
+    n = new Notification(title, { body, tag: 'hostpog-' + title, silent: true });
+  } catch {
+    return; // Android Chrome has Notification but doesn't allow creating one from a page
+  }
   n.onclick = () => {
     window.focus();
     onClick?.();

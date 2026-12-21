@@ -1,10 +1,11 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   ChevronsUpDown,
   Code2,
   Filter,
   Inbox,
+  Menu as MenuIcon,
   LogOut,
   MessageSquareText,
   MousePointerClick,
@@ -33,7 +34,7 @@ function NavItem({ to, icon, label, badge, end }: { to: string; icon: React.Reac
       end={end}
       className={({ isActive }) =>
         cx(
-          'group flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-[13.5px] transition-colors',
+          'group flex items-center gap-2.5 h-10 lg:h-8 px-2.5 rounded-lg text-[14.5px] lg:text-[13.5px] transition-colors',
           isActive ? 'bg-panel text-ink font-medium shadow-card' : 'text-ink-2 hover:bg-hover hover:text-ink',
         )
       }
@@ -49,6 +50,19 @@ function NavItem({ to, icon, label, badge, end }: { to: string; icon: React.Reac
   );
 }
 
+function TabItem({ to, icon, label, badge, end }: { to: string; icon: React.ReactNode; label: string; badge?: number; end?: boolean }) {
+  return (
+    <NavLink to={to} end={end} className={({ isActive }) => cx(tabClass, isActive ? 'text-brand' : 'text-muted')}>
+      <span className="relative">
+        {icon}
+        {!!badge && <span className="absolute -top-1.5 left-3 min-w-4 h-4 px-1 rounded-full bg-brand text-white text-[10px] font-semibold grid place-items-center tnum ring-2 ring-panel">{badge > 99 ? '99+' : badge}</span>}
+      </span>
+      {label}
+    </NavLink>
+  );
+}
+const tabClass = 'flex-1 h-14 flex flex-col items-center justify-center gap-1 text-[11px] font-medium';
+
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="mt-5">
@@ -61,6 +75,17 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 export default function Layout() {
   const { user, projects, project, setProjectId, addProject, connected, unreadTotal, setUnreadTotal } = useApp();
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => {
+    if (!drawer) return;
+    const h = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false);
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [drawer]);
+  // An open chat uses the whole phone screen; its back arrow leads out.
+  const inChat = /^\/inbox\/./.test(pathname);
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
 
@@ -86,8 +111,16 @@ export default function Layout() {
   }, [unreadTotal]);
 
   return (
-    <div className="h-full flex">
-      <aside className="w-[232px] shrink-0 flex flex-col border-r border-line bg-canvas px-3 py-3">
+    <div className="h-full flex flex-col lg:flex-row">
+      {drawer && <div className="fixed inset-0 z-40 bg-ink/30 lg:hidden" onClick={() => setDrawer(false)} />}
+      <aside
+        id="main-menu"
+        className={cx(
+          'w-[280px] lg:w-[232px] shrink-0 flex flex-col border-r border-line bg-canvas px-3 py-3',
+          'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:transition-[transform,visibility] max-lg:duration-200',
+          drawer ? 'max-lg:shadow-pop' : 'max-lg:-translate-x-full max-lg:invisible',
+        )}
+      >
         <Menu
           trigger={(open) => (
             <button className={cx('w-full flex items-center gap-2.5 h-11 px-2 rounded-xl transition-colors', open ? 'bg-hover' : 'hover:bg-hover')}>
@@ -110,6 +143,7 @@ export default function Layout() {
                   onClick={() => {
                     setProjectId(p.id);
                     close();
+                    setDrawer(false);
                   }}
                 >
                   {p.name}
@@ -120,6 +154,7 @@ export default function Layout() {
                 icon={<Plus className="size-4" />}
                 onClick={() => {
                   close();
+                  setDrawer(false);
                   setNewOpen(true);
                 }}
               >
@@ -150,6 +185,7 @@ export default function Layout() {
 
         <Menu
           align="left"
+          up
           trigger={() => (
             <button className="w-full flex items-center gap-2.5 h-11 px-2 rounded-xl hover:bg-hover mt-2">
               <Avatar name={user.name} src={user.avatar_url} size={28} online={connected} />
@@ -164,7 +200,7 @@ export default function Layout() {
           )}
         >
           {(close) => (
-            <div className="bottom-full">
+            <>
               <MenuItem icon={<Settings2 className="size-4" />} onClick={() => (close(), nav('/account'))}>
                 Account settings
               </MenuItem>
@@ -177,14 +213,27 @@ export default function Layout() {
               >
                 Sign out
               </MenuItem>
-            </div>
+            </>
           )}
         </Menu>
       </aside>
 
-      <main className="flex-1 min-w-0 overflow-y-auto scroll-thin">
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto scroll-thin max-lg:pt-[env(safe-area-inset-top)]">
         <Outlet />
       </main>
+
+      {!inChat && (
+        <nav aria-label="Main" className="lg:hidden shrink-0 flex border-t border-line bg-panel safe-b">
+          <TabItem to="/" end icon={<BarChart3 className="size-5" />} label="Overview" />
+          <TabItem to="/inbox" icon={<Inbox className="size-5" />} label="Inbox" badge={unreadTotal} />
+          <TabItem to="/replays" icon={<PlayCircle className="size-5" />} label="Replays" />
+          <TabItem to="/people" icon={<UserRound className="size-5" />} label="People" />
+          <button type="button" onClick={() => setDrawer(true)} aria-expanded={drawer} aria-controls="main-menu" className={cx(tabClass, 'text-muted')}>
+            <MenuIcon className="size-5" />
+            More
+          </button>
+        </nav>
+      )}
 
       <Modal
         open={newOpen}

@@ -110,6 +110,11 @@ export default async function analyticsRoutes(app: FastifyInstance) {
       params.push(`%${String(qs.q).toLowerCase()}%`);
       where.push(`(lower(s.entry_url) like $${params.length} or lower(coalesce(p.email, '')) like $${params.length} or lower(coalesce(p.name, '')) like $${params.length})`);
     }
+    if (qs.country === 'unknown') where.push('s.country is null');
+    else if (qs.country) {
+      params.push(String(qs.country));
+      where.push(`s.country = $${params.length}`);
+    }
     if (qs.minDuration) {
       params.push(Number(qs.minDuration) || 0);
       where.push(`extract(epoch from (s.last_activity - s.started_at)) >= $${params.length}`);
@@ -124,6 +129,18 @@ export default async function analyticsRoutes(app: FastifyInstance) {
       params,
     );
     return { sessions: rows };
+  });
+
+  // Countries to offer in the replay filter, most sessions first. A null country is "unknown".
+  app.get('/api/projects/:pid/countries', async (req) => {
+    const { pid } = req.params as { pid: string };
+    const recorded = (req.query as any).recorded === '1';
+    const countries = await q(
+      `select country, count(*)::int as sessions from sessions
+        where project_id = $1 ${recorded ? 'and has_recording' : ''} group by 1 order by 2 desc, 1`,
+      [pid],
+    );
+    return { countries };
   });
 
   app.get('/api/projects/:pid/sessions/:sid', async (req, reply) => {
@@ -309,7 +326,7 @@ export default async function analyticsRoutes(app: FastifyInstance) {
     }
     const rows = await q(
       `select p.*, (select count(*)::int from sessions s where s.person_id = p.id) as session_count,
-              (select s.country from sessions s where s.person_id = p.id order by started_at desc limit 1) as timezone,
+              (select s.country from sessions s where s.person_id = p.id order by started_at desc limit 1) as country,
               (select s.browser || ' · ' || s.os from sessions s where s.person_id = p.id order by started_at desc limit 1) as agent
          from persons p where ${where.join(' and ')} order by p.last_seen desc limit 50`,
       params,

@@ -36,7 +36,7 @@ export default function Install() {
 <script src="${origin}/hostpog.js" data-key="${project.public_key}" async></script>`;
 
   return (
-    <div className="max-w-[880px] mx-auto px-8 py-8">
+    <div className="max-w-[880px] mx-auto px-4 py-5 sm:px-8 sm:py-8">
       <PageHeader title="Install & project" sub="One script gives you analytics, session replay and the chat widget." />
 
       <AiInstall origin={origin} projectKey={project.public_key} project={project.name} />
@@ -77,11 +77,11 @@ hostpog.reset()`}
         </div>
       </Card>
 
-      <Card className="mb-4 p-5 flex items-center gap-4">
+      <Card className="mb-4 p-5 flex flex-wrap sm:flex-nowrap items-center gap-4">
         {lastEvent ? <CheckCircle2 className="size-6 text-ok shrink-0" /> : <CircleDashed className="size-6 text-faint shrink-0" />}
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <div className="text-[14px] font-semibold">{lastEvent ? 'Installed and receiving data' : 'Waiting for the first event'}</div>
-          <div className="text-[12.5px] text-muted">{lastEvent ? `Last event ${timeAgo(lastEvent.ts)} from ${lastEvent.url}` : 'Load a page with the script on it, then check again.'}</div>
+          <div className="text-[12.5px] text-muted break-words">{lastEvent ? `Last event ${timeAgo(lastEvent.ts)} from ${lastEvent.url}` : 'Load a page with the script on it, then check again.'}</div>
         </div>
         <Button variant="dark" onClick={check.reload} loading={check.loading}>
           Check again
@@ -91,7 +91,7 @@ hostpog.reset()`}
       <Card>
         <CardHeader title="Project settings" />
         <div className="px-5 pb-5 space-y-4">
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Project name">
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
@@ -142,7 +142,7 @@ function AiInstall({ origin, projectKey, project }: { origin: string; projectKey
   return (
     <Card className="mb-4 overflow-hidden">
       <div className="p-5 flex gap-4 items-start">
-        <div className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0">
+        <div className="size-10 rounded-xl bg-brand-50 text-brand grid place-items-center shrink-0 max-sm:hidden">
           <Bot className="size-5" />
         </div>
         <div className="flex-1 min-w-0">
@@ -150,7 +150,7 @@ function AiInstall({ origin, projectKey, project }: { origin: string; projectKey
           <div className="text-[13px] text-muted mt-0.5 leading-relaxed">
             Copy this prompt into Claude Code, Cursor, Windsurf, GitHub Copilot, Codex, Gemini CLI, Lovable, Replit or any coding agent working in your website's repo. It has your script tag and key, where to add it, where not to, and how to check it worked.
           </div>
-          <div className="flex gap-2 mt-3">
+          <div className="flex flex-wrap gap-2 mt-3">
             <CopyButton text={prompt} label="Copy prompt" className="!h-8 !px-3 !text-[13px]" />
             <Button
               size="sm"

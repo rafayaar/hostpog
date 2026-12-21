@@ -67,7 +67,10 @@ class Hostpog {
         this.chat = new ChatWidget(this, this.config!);
         this.chat.mount();
       }
-      this.timer = window.setInterval(() => this.flush(), FLUSH_MS);
+      this.timer = window.setInterval(() => {
+        this.markMedia();
+        this.flush();
+      }, FLUSH_MS);
       const leave = () => this.flush(true);
       window.addEventListener('pagehide', leave);
       document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && leave());
@@ -197,6 +200,18 @@ class Hostpog {
     } catch (e) {
       console.warn('[hostpog] recording unavailable', e);
     }
+  }
+
+  /**
+   * Someone watching a video or listening without touching the page produces no recording events,
+   * and the replay would end there. A small marker keeps it running. Muted loops are decoration.
+   */
+  private markMedia() {
+    if (!this.stopRecording) return;
+    const playing = [...document.querySelectorAll<HTMLMediaElement>('video,audio')].some(
+      (m) => !m.paused && !m.ended && !(m.muted && m.loop) && !m.closest('.hp-block'),
+    );
+    if (playing) record.addCustomEvent('media-playing', {});
   }
 
   flush(unloading = false) {
