@@ -233,6 +233,8 @@ hostpog.chat.send('Hi');  // open the chat and send a message as the visitor
 
 No code needed: `data-hp-event="signup_clicked"` on any element sends that event when it's clicked. The class `hp-block` hides an element from recordings, and `hp-mask` masks its text. Inputs are masked by default.
 
+To leave the site's own team out of recordings and notifications, open the person under **People** and click **Mark as team**. Visitors who sign in with the email of a dashboard user are marked automatically.
+
 ### Check that the website is connected
 
 Load a page of the website in a browser, then either:

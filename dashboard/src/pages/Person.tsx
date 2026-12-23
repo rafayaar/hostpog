@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageSquare, PlayCircle } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, MessageSquare, PlayCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApp, useAsync } from '../lib/store';
 import { duration, eventLabel, shortUrl, timeAgo, visitorName } from '../lib/format';
@@ -11,7 +12,8 @@ import { DeviceIcon } from './Replays';
 export default function Person() {
   const { id } = useParams();
   const { project } = useApp();
-  const { data } = useAsync((signal) => api(`/api/projects/${project.id}/persons/${id}`, { signal }), [id]);
+  const { data, reload } = useAsync((signal) => api(`/api/projects/${project.id}/persons/${id}`, { signal }), [id]);
+  const [busy, setBusy] = useState(false);
   if (!data) return <div className="max-w-[1180px] mx-auto px-4 py-5 sm:px-8 sm:py-8"><Skeleton className="h-40" /></div>;
   const p = data.person;
   const props = Object.entries(p.properties || {});
@@ -26,18 +28,56 @@ export default function Person() {
       <div className="flex flex-wrap items-center gap-4 mb-6">
         <VisitorAvatar p={p} size={56} online={p.online} />
         <div className="min-w-0 max-sm:basis-[calc(100%-72px)] [overflow-wrap:anywhere]">
-          <h1 className="text-[22px] font-semibold tracking-tight break-words">{visitorName(p)}</h1>
+          <h1 className="text-[22px] font-semibold tracking-tight break-words flex flex-wrap items-center gap-x-2.5">
+            {visitorName(p)}
+            {p.internal && <Badge tone="info">Team</Badge>}
+          </h1>
           <div className="text-[13.5px] text-muted">
             {p.email || 'Anonymous'} · first seen {timeAgo(p.first_seen)} · {p.online ? <span className="text-ok">online now</span> : `last seen ${timeAgo(p.last_seen)}`}
           </div>
         </div>
         <div className="hidden sm:block flex-1" />
+        <Button
+          loading={busy}
+          icon={<BadgeCheck className="size-4" />}
+          onClick={async () => {
+            setBusy(true);
+            await api(`/api/projects/${project.id}/persons/${p.id}`, { method: 'PATCH', body: { internal: !p.internal } }).finally(() => setBusy(false));
+            reload();
+          }}
+        >
+          {p.internal ? 'Not on the team' : 'Mark as team'}
+        </Button>
         {data.conversations[0] && (
           <Link to={`/inbox/${data.conversations[0].id}`}>
             <Button icon={<MessageSquare className="size-4" />}>Open conversation</Button>
           </Link>
         )}
       </div>
+      {p.internal && (
+        <Card className="mb-4 px-5 py-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div className="flex-1 min-w-60 text-[13.5px]">
+            <div className="font-medium">On your team</div>
+            <div className="text-muted text-[12.5px] mt-0.5">
+              Their visits aren't recorded and don't send notifications. Their clicks and pages still count in analytics.
+              {p.email && ' Anyone who signs in with a dashboard user\'s email is marked automatically.'}
+            </div>
+          </div>
+          {p.recordings > 0 && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={async () => {
+                if (!confirm(`Delete ${p.recordings} earlier recording${p.recordings === 1 ? '' : 's'} of ${visitorName(p)}? This cannot be undone.`)) return;
+                await api(`/api/projects/${project.id}/persons/${p.id}/recordings`, { method: 'DELETE' });
+                reload();
+              }}
+            >
+              Delete {p.recordings} earlier recording{p.recordings === 1 ? '' : 's'}
+            </Button>
+          )}
+        </Card>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
         <div className="space-y-4 min-w-0">
           <Card>

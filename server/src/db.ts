@@ -167,6 +167,12 @@ const migrations: string[] = [
     last_used_at timestamptz
   );
   `,
+  // Internal team: people whose visits are not recorded and who trigger no notifications.
+  // Visitors who signed in with a dashboard user's email count as team.
+  `
+  alter table persons add column internal boolean not null default false;
+  update persons p set internal = true where p.email is not null and exists (select 1 from users u where lower(u.email) = lower(p.email));
+  `,
 ];
 
 export async function migrate() {

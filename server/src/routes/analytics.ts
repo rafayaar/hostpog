@@ -3,6 +3,7 @@ import { gunzipSync } from 'node:zlib';
 import { requireUser } from '../auth.js';
 import { one, q } from '../db.js';
 import { hub } from '../hub.js';
+import { setInternalCache } from './public.js';
 
 const days = (v: unknown, def = 7) => Math.min(Math.max(Number(v) || def, 1), 365);
 
@@ -343,6 +344,28 @@ export default async function analyticsRoutes(app: FastifyInstance) {
       q(`select id, name, url, path, properties, ts, session_id from events where person_id = $1 order by ts desc limit 50`, [id]),
       q(`select id, status, last_message_at, last_message_preview from conversations where person_id = $1 order by last_message_at desc`, [id]),
     ]);
-    return { person: { ...person, online: hub.isOnline(id) }, sessions, events, conversations };
+    const recorded = await one<{ n: number }>('select count(*)::int as n from sessions where person_id = $1 and has_recording', [id]);
+    return { person: { ...person, online: hub.isOnline(id), recordings: recorded!.n }, sessions, events, conversations };
+  });
+
+  app.patch('/api/projects/:pid/persons/:id', async (req, reply) => {
+    const { pid, id } = req.params as { pid: string; id: string };
+    const internal = !!(req.body as any)?.internal;
+    const row = await one('update persons set internal = $3 where id = $1 and project_id = $2 returning id', [id, pid, internal]);
+    if (!row) return reply.code(404).send({ error: 'Not found' });
+    setInternalCache(id, internal);
+    // An open page stops (or resumes) recording right away.
+    hub.toVisitor(id, { type: 'internal', internal });
+    return { ok: true, internal };
+  });
+
+  app.delete('/api/projects/:pid/persons/:id/recordings', async (req) => {
+    const { pid, id } = req.params as { pid: string; id: string };
+    const sessions = await q<{ id: string }>(
+      'update sessions set has_recording = false, recording_bytes = 0 where person_id = $1 and project_id = $2 and has_recording returning id',
+      [id, pid],
+    );
+    await q('delete from recording_chunks where session_id = any($1::text[])', [sessions.map((s) => s.id)]);
+    return { deleted: sessions.length };
   });
 }

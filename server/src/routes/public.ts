@@ -26,18 +26,35 @@ export async function upsertPerson(projectId: string, distinctId: string, data?:
   const email = clampStr(data?.email, 320);
   const name = clampStr(data?.name, 200);
   const props = data?.props && typeof data.props === 'object' ? data.props : {};
-  const row = await one<{ id: string }>(
-    `insert into persons (project_id, distinct_id, email, name, properties)
-     values ($1, $2, $3, $4, $5)
+  const row = await one<{ id: string; internal: boolean }>(
+    `insert into persons (project_id, distinct_id, email, name, properties, internal)
+     values ($1, $2, $3, $4, $5, exists (select 1 from users u where lower(u.email) = lower($3)))
      on conflict (project_id, distinct_id) do update set
        last_seen = now(),
        email = coalesce(excluded.email, persons.email),
        name = coalesce(excluded.name, persons.name),
-       properties = persons.properties || excluded.properties
-     returning id`,
+       properties = persons.properties || excluded.properties,
+       internal = persons.internal or exists (select 1 from users u where lower(u.email) = lower(coalesce(excluded.email, persons.email)))
+     returning id, internal`,
     [projectId, distinctId.slice(0, 200), email, name, props],
   );
+  internalCache.set(row!.id, { v: !!row!.internal, at: Date.now() });
   return row!.id;
+}
+
+// Someone on the team (marked on their profile, or signed in with a dashboard user's email)
+// is never recorded and never sets off a notification.
+const internalCache = new Map<string, { v: boolean; at: number }>();
+export async function isInternal(personId: string) {
+  const hit = internalCache.get(personId);
+  if (hit && Date.now() - hit.at < 60_000) return hit.v;
+  const row = await one<{ internal: boolean }>('select internal from persons where id = $1', [personId]);
+  if (internalCache.size > 20_000) internalCache.clear();
+  internalCache.set(personId, { v: !!row?.internal, at: Date.now() });
+  return !!row?.internal;
+}
+export function setInternalCache(personId: string, v: boolean) {
+  internalCache.set(personId, { v, at: Date.now() });
 }
 
 export async function conversationPayload(id: string) {
@@ -71,16 +88,20 @@ export default async function publicRoutes(app: FastifyInstance) {
   });
 
   app.get('/api/public/config', async (req, reply) => {
-    const { key } = req.query as { key?: string };
+    const { key, d } = req.query as { key?: string; d?: string };
     const project = await projectByKey(key);
     if (!project) return reply.code(404).send({ error: 'Unknown project key' });
-    const agents = await publicAgents();
+    const [agents, person] = await Promise.all([
+      publicAgents(),
+      d ? one<{ internal: boolean }>('select internal from persons where project_id = $1 and distinct_id = $2', [project.id, String(d).slice(0, 200)]) : null,
+    ]);
     reply.header('cache-control', 'no-store');
     return {
       project: { name: project.name },
       widget: mergeWidget(project.widget),
       agents,
       online: agents.some((a) => a.online),
+      internal: !!person?.internal,
     };
   });
 
@@ -93,11 +114,12 @@ export default async function publicRoutes(app: FastifyInstance) {
     if (!distinctId || !sessionId) return reply.code(400).send({ error: 'Missing ids' });
 
     const personId = await upsertPerson(project.id, distinctId, body.person);
+    const internal = await isInternal(personId);
     const meta = body.meta || {};
     const timezone = clampStr(meta.tz, 80);
     const ua = parseUA(String(req.headers['user-agent'] || ''));
     const events: any[] = Array.isArray(body.events) ? body.events.slice(0, 1000) : [];
-    const rec: any[] = Array.isArray(body.rec) ? body.rec : [];
+    const rec: any[] = Array.isArray(body.rec) && !internal ? body.rec : [];
     const now = Date.now();
     const times = [...events.map((e) => Number(e.t)), ...rec.map((e) => Number(e.timestamp))].filter((t) => t > 0);
     const firstTs = times.length ? Math.min(...times) : now;
@@ -169,7 +191,7 @@ export default async function publicRoutes(app: FastifyInstance) {
         data.length,
       ]);
     }
-    return { ok: true };
+    return internal ? { ok: true, internal: true } : { ok: true };
   });
 
   // Restore the visitor's chat thread.
@@ -240,7 +262,7 @@ export default async function publicRoutes(app: FastifyInstance) {
     );
     const conversation = await conversationPayload(convo!.id);
     hub.toAgents({ type: 'message.new', projectId: project.id, conversation, message: msg, isNew });
-    pushMessage(conversation, text);
+    if (!(await isInternal(personId))) pushMessage(conversation, text);
     hub.toVisitor(personId, { type: 'message.new', message: msg, echo: true, clientId: body.clientId });
     return { message: msg, conversationId: convo!.id };
   });
@@ -293,7 +315,7 @@ export default async function publicRoutes(app: FastifyInstance) {
       sessionId: s,
       url,
     };
-    if (!hub.isOnline(personId)) pushVisitor(project.id, personId, url);
+    if (!hub.isOnline(personId) && !(await isInternal(personId))) pushVisitor(project.id, personId, url);
     hub.addVisitor(conn);
     socket.send(JSON.stringify({ type: 'agents.presence', online: hub.onlineAgentIds().length > 0 }));
 

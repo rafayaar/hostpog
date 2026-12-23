@@ -50,6 +50,8 @@ Your data stays on your server. There are no monthly fees.
 - Watch recordings of visits, with speed controls and skipping of idle time
 - Images, videos and sound from your pages play inside the recording, with a mute button
 - Filter recordings by country, length, page or person
+- Tabs left in the background aren't recorded and don't count as online
+- Mark your own team on their profile: their visits aren't recorded and send no notifications
 - Passwords and form fields are hidden in recordings by default
 - Visitors, page views, sessions, bounce rate, top pages, sources and devices
 - Custom events, funnels (where people drop off) and a profile per visitor

@@ -47,7 +47,7 @@ export default function People() {
                 <VisitorAvatar p={p} size={32} online={p.online} />
                 <div className="min-w-0">
                   <div className="text-[13.5px] font-medium truncate flex items-center gap-2">
-                    {visitorName(p)} {!p.email && !p.name && <Badge>Anonymous</Badge>}
+                    {visitorName(p)} {p.internal ? <Badge tone="info">Team</Badge> : !p.email && !p.name && <Badge>Anonymous</Badge>}
                   </div>
                   <div className="text-[12px] text-muted truncate">{p.email && p.name ? p.email : p.country ? countryName(p.country) : p.distinct_id.slice(0, 8)}</div>
                 </div>

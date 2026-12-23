@@ -6,6 +6,17 @@ type Ev = { n: string; t: number; u: string; p?: Record<string, unknown> };
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const FLUSH_MS = 5000;
 
+/** Background tabs (restored at browser start, opened with a middle click) wait until someone looks at them. */
+function whenVisible(cb: () => void) {
+  if (document.visibilityState === 'visible') return cb();
+  const h = () => {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', h);
+    cb();
+  };
+  document.addEventListener('visibilitychange', h);
+}
+
 function uuid(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -45,6 +56,10 @@ class Hostpog {
   config: WidgetConfig | null = null;
   chat: ChatWidget | null = null;
   private preview = false;
+  /** On the site's team: nothing is recorded. */
+  private internal = false;
+  private wantRecording = false;
+  private maskInputs = true;
   private readyCallbacks: Array<() => void> = [];
 
   init(opts: { key: string; host?: string; preview?: boolean }) {
@@ -57,25 +72,63 @@ class Hostpog {
     this.touchSession();
     if (this.preview) return;
 
-    this.loadConfig().then(() => {
-      const w = this.config!.widget;
-      this.trackPageview();
-      this.patchHistory();
-      if (w.autocaptureClicks) this.listenClicks();
-      if (w.recordSessions) this.startRecording(w.maskAllInputs);
-      if (w.enabled) {
-        this.chat = new ChatWidget(this, this.config!);
-        this.chat.mount();
+    whenVisible(() =>
+      this.loadConfig()
+        .then(() => this.start())
+        .catch((e) => console.warn('[hostpog] could not load config', e)),
+    );
+  }
+
+  private start() {
+    const w = this.config!.widget;
+    this.internal = !!this.config!.internal;
+    this.wantRecording = w.recordSessions;
+    this.maskInputs = w.maskAllInputs;
+    this.touchSession();
+    this.trackPageview();
+    this.patchHistory();
+    if (w.autocaptureClicks) this.listenClicks();
+    this.resumeRecording();
+    if (w.enabled) {
+      this.chat = new ChatWidget(this, this.config!);
+      this.chat.mount();
+    }
+    this.timer = window.setInterval(() => {
+      this.markMedia();
+      this.flush();
+    }, FLUSH_MS);
+    window.addEventListener('pagehide', () => this.flush(true));
+    // A tab in the background isn't a visit: stop recording, and after a minute stop showing as online.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this.flush(true);
+        this.pauseRecording();
+        this.chat?.sleep();
+      } else {
+        this.touchSession();
+        this.resumeRecording();
+        this.chat?.wake();
       }
-      this.timer = window.setInterval(() => {
-        this.markMedia();
-        this.flush();
-      }, FLUSH_MS);
-      const leave = () => this.flush(true);
-      window.addEventListener('pagehide', leave);
-      document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && leave());
-      this.readyCallbacks.splice(0).forEach((cb) => cb());
-    }).catch((e) => console.warn('[hostpog] could not load config', e));
+    });
+    this.readyCallbacks.splice(0).forEach((cb) => cb());
+  }
+
+  private resumeRecording() {
+    if (this.wantRecording && !this.internal && !this.stopRecording && document.visibilityState === 'visible') this.startRecording(this.maskInputs);
+  }
+
+  private pauseRecording() {
+    this.stopRecording?.();
+    this.stopRecording = undefined;
+  }
+
+  /** Marked as team on the dashboard (or unmarked): takes effect on the open page at once. */
+  setInternal(v: boolean) {
+    this.internal = v;
+    if (v) {
+      this.pauseRecording();
+      this.rec = [];
+    } else this.resumeRecording();
   }
 
   /** Session id rolls over after 30 minutes without activity, shared across tabs. */
@@ -91,10 +144,9 @@ class Hostpog {
       this.sentMeta = false;
       if (this.sessionId && this.stopRecording) {
         // New session mid-page: restart recording so it opens with a full snapshot.
-        const mask = this.config?.widget.maskAllInputs ?? true;
-        this.stopRecording();
+        this.pauseRecording();
         this.sessionId = s.id;
-        this.startRecording(mask);
+        this.resumeRecording();
       }
     }
     s.last = now;
@@ -103,7 +155,7 @@ class Hostpog {
   }
 
   private async loadConfig() {
-    const res = await fetch(`${this.host}/api/public/config?key=${encodeURIComponent(this.key)}`);
+    const res = await fetch(`${this.host}/api/public/config?key=${encodeURIComponent(this.key)}&d=${encodeURIComponent(this.distinctId)}`);
     if (!res.ok) throw new Error('config ' + res.status);
     this.config = await res.json();
   }
@@ -239,7 +291,10 @@ class Hostpog {
       navigator.sendBeacon(url, new Blob([body], { type: 'text/plain' }));
       return;
     }
-    fetch(url, { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: body.length < 60_000 }).catch(() => {});
+    fetch(url, { method: 'POST', body, headers: { 'content-type': 'text/plain' }, keepalive: body.length < 60_000 })
+      .then((r) => r.json())
+      .then((r) => r?.internal && !this.internal && this.setInternal(true))
+      .catch(() => {});
   }
 
   /** Used by the dashboard's live preview: render the widget with draft settings. */

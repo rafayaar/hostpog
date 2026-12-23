@@ -36,7 +36,7 @@ export type Settings = {
 };
 
 export type Agent = { id: string; name: string; avatar: string | null; online: boolean };
-export type WidgetConfig = { project: { name: string }; widget: Settings; agents: Agent[]; online: boolean };
+export type WidgetConfig = { project: { name: string }; widget: Settings; agents: Agent[]; online: boolean; internal?: boolean };
 
 type Msg = {
   id: string;
@@ -49,7 +49,7 @@ type Msg = {
   status?: 'sending' | 'failed';
 };
 
-type Host = { key: string; host: string; distinctId: string; sessionId: string };
+type Host = { key: string; host: string; distinctId: string; sessionId: string; setInternal?: (v: boolean) => void };
 
 const EMOJI = ['😀', '😂', '😊', '😍', '🤔', '😅', '😢', '😮', '👍', '👎', '👏', '🙏', '🙌', '💪', '🔥', '🎉', '❤️', '💯', '✅', '❌', '👀', '🚀', '💡', '☕️'];
 const AV_COLORS = ['#e8590c', '#2563eb', '#0d9488', '#7c3aed', '#db2777', '#16a34a', '#ca8a04', '#0891b2'];
@@ -124,6 +124,8 @@ export class ChatWidget {
   private loaded = false;
   private online: boolean;
   private readTimer: number | undefined;
+  private asleep = false;
+  private sleepTimer: number | undefined;
 
   constructor(private hp: Host, private cfg: WidgetConfig, private preview = false) {
     this.online = cfg.online;
@@ -223,6 +225,27 @@ export class ChatWidget {
     this.wsSend({ type: 'page', url });
   }
 
+  /** The tab went to the background: after a minute, stop counting as online. */
+  sleep() {
+    if (this.preview) return;
+    clearTimeout(this.sleepTimer);
+    this.sleepTimer = window.setTimeout(() => {
+      this.asleep = true;
+      const ws = this.ws;
+      this.ws = null;
+      clearInterval(this.wsPing);
+      ws?.close();
+    }, 60_000);
+  }
+
+  wake() {
+    clearTimeout(this.sleepTimer);
+    if (!this.asleep) return;
+    this.asleep = false;
+    this.loadThread(); // replies that came in meanwhile
+    this.connect();
+  }
+
   reconnect() {
     this.ws?.close();
     this.messages = [];
@@ -265,7 +288,7 @@ export class ChatWidget {
   }
 
   private connect() {
-    if (this.preview) return;
+    if (this.preview || this.asleep) return;
     const base = this.hp.host.replace(/^http/, 'ws');
     const qs = `key=${encodeURIComponent(this.hp.key)}&d=${encodeURIComponent(this.hp.distinctId)}&s=${encodeURIComponent(this.hp.sessionId)}&url=${encodeURIComponent(location.href)}`;
     let ws: WebSocket;
@@ -337,6 +360,8 @@ export class ChatWidget {
     } else if (m.type === 'agent.read') {
       this.agentReadAt = Date.parse(m.at) || Date.now();
       this.render();
+    } else if (m.type === 'internal') {
+      this.hp.setInternal?.(!!m.internal);
     } else if (m.type === 'agents.presence') {
       if (this.online !== m.online) {
         this.online = m.online;
