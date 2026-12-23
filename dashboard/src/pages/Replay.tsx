@@ -8,6 +8,7 @@ import { Badge, Button, Card, Skeleton, cx } from '../components/ui';
 import { VisitorAvatar } from '../components/Avatar';
 import Player, { markersFromEvents, type PlayerHandle } from '../components/Player';
 import { DeviceIcon } from './Replays';
+import { MessageVisitor } from '../components/MessageVisitor';
 
 export function EventIcon({ name }: { name: string }) {
   const cls = 'size-3.5';
@@ -107,6 +108,7 @@ export default function Replay() {
                   </Link>
                 )}
               </div>
+              {!s.has_chat && <MessageVisitor personId={s.person_id} name={visitorName(s)} size="sm" className="mt-3 w-full" />}
             </>
           ) : (
             <Skeleton className="h-32" />

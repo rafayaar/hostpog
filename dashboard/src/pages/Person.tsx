@@ -8,6 +8,7 @@ import { Badge, Button, Card, CardHeader, Skeleton, cx } from '../components/ui'
 import { VisitorAvatar } from '../components/Avatar';
 import { EventIcon } from './Replay';
 import { DeviceIcon } from './Replays';
+import { MessageVisitor } from '../components/MessageVisitor';
 
 export default function Person() {
   const { id } = useParams();
@@ -48,10 +49,12 @@ export default function Person() {
         >
           {p.internal ? 'Not on the team' : 'Mark as team'}
         </Button>
-        {data.conversations[0] && (
+        {data.conversations[0] ? (
           <Link to={`/inbox/${data.conversations[0].id}`}>
             <Button icon={<MessageSquare className="size-4" />}>Open conversation</Button>
           </Link>
+        ) : (
+          <MessageVisitor personId={p.id} name={visitorName(p)} online={p.online} />
         )}
       </div>
       {p.internal && (

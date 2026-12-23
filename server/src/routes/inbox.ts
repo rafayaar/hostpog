@@ -5,6 +5,33 @@ import { hub } from '../hub.js';
 import { clampStr } from '../util.js';
 import { conversationPayload } from './public.js';
 
+type Agent = { id: string; name: string; avatar_url: string | null };
+
+/** Saves an agent's reply (or internal note) and delivers it to the visitor and the rest of the team. */
+async function sendAgentMessage(convo: { id: string; person_id: string; project_id: string }, user: Agent, text: string, isNote = false) {
+  const msg = await one(
+    `insert into messages (conversation_id, sender, user_id, body) values ($1, $2, $3, $4) returning *`,
+    [convo.id, isNote ? 'note' : 'agent', user.id, text],
+  );
+  const full = { ...msg, agent_name: user.name, agent_avatar: user.avatar_url };
+  if (!isNote) {
+    await q(
+      `update conversations set last_message_at = now(), last_message_preview = $2, last_message_sender = 'agent',
+              unread_visitor = unread_visitor + 1, unread_agent = 0, agent_last_read_at = now(),
+              assignee_id = coalesce(assignee_id, $3)
+        where id = $1`,
+      [convo.id, text.slice(0, 200), user.id],
+    );
+    hub.toVisitor(convo.person_id, {
+      type: 'message.new',
+      message: { id: msg.id, sender: 'agent', body: text, created_at: msg.created_at, agent_name: user.name.split(' ')[0], agent_avatar: user.avatar_url },
+    });
+  }
+  const conversation = await conversationPayload(convo.id);
+  hub.toAgents({ type: 'message.new', projectId: convo.project_id, conversation, message: full });
+  return full;
+}
+
 export default async function inboxRoutes(app: FastifyInstance) {
   app.get('/ws/agent', { websocket: true }, async (socket, req) => {
     const user = await userFromRequest(req);
@@ -109,27 +136,33 @@ export default async function inboxRoutes(app: FastifyInstance) {
         [id],
       );
       if (!convo) return reply.code(404).send({ error: 'Not found' });
-      const msg = await one(
-        `insert into messages (conversation_id, sender, user_id, body) values ($1, $2, $3, $4) returning *`,
-        [id, isNote ? 'note' : 'agent', req.user.id, text],
+      return { message: await sendAgentMessage(convo, req.user, text, isNote) };
+    });
+
+    // Start the conversation: write to a visitor who hasn't written in, for example after watching their replay.
+    // Their latest conversation is reused (and reopened), so they always have one thread.
+    r.post('/api/projects/:pid/persons/:id/messages', async (req, reply) => {
+      const { pid, id } = req.params as { pid: string; id: string };
+      const text = clampStr((req.body as any)?.body, 5000)?.trim();
+      if (!text) return reply.code(400).send({ error: 'Empty message' });
+      const person = await one<{ id: string }>('select id from persons where id = $1 and project_id = $2', [id, pid]);
+      if (!person) return reply.code(404).send({ error: 'Not found' });
+      let convo = await one<{ id: string; person_id: string; project_id: string; status: string }>(
+        'select id, person_id, project_id, status from conversations where person_id = $1 order by last_message_at desc limit 1',
+        [id],
       );
-      const full = { ...msg, agent_name: req.user.name, agent_avatar: req.user.avatar_url };
-      if (!isNote) {
-        await q(
-          `update conversations set last_message_at = now(), last_message_preview = $2, last_message_sender = 'agent',
-                  unread_visitor = unread_visitor + 1, unread_agent = 0, agent_last_read_at = now(),
-                  assignee_id = coalesce(assignee_id, $3)
-            where id = $1`,
-          [id, text.slice(0, 200), req.user.id],
-        );
-        hub.toVisitor(convo.person_id, {
-          type: 'message.new',
-          message: { id: msg.id, sender: 'agent', body: text, created_at: msg.created_at, agent_name: req.user.name.split(' ')[0], agent_avatar: req.user.avatar_url },
-        });
+      if (!convo) {
+        const session = await one<{ id: string }>('select id from sessions where person_id = $1 order by started_at desc limit 1', [id]);
+        convo = await one('insert into conversations (project_id, person_id, session_id) values ($1, $2, $3) returning id, person_id, project_id, status', [
+          pid,
+          id,
+          session?.id ?? null,
+        ]);
+      } else if (convo.status !== 'open') {
+        await q(`update conversations set status = 'open' where id = $1`, [convo.id]);
       }
-      const conversation = await conversationPayload(id);
-      hub.toAgents({ type: 'message.new', projectId: convo.project_id, conversation, message: full });
-      return { message: full };
+      const message = await sendAgentMessage(convo!, req.user, text);
+      return { message, conversationId: convo!.id, online: hub.isOnline(id) };
     });
 
     r.patch('/api/conversations/:id', async (req, reply) => {

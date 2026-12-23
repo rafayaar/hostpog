@@ -51,6 +51,7 @@ Your data stays on your server. There are no monthly fees.
 - Images, videos and sound from your pages play inside the recording, with a mute button
 - Filter recordings by country, length, page or person
 - Tabs left in the background aren't recorded and don't count as online
+- Write to a visitor first, right from their replay or profile; they see it in the chat now or on their next visit
 - Mark your own team on their profile: their visits aren't recorded and send no notifications
 - Passwords and form fields are hidden in recordings by default
 - Visitors, page views, sessions, bounce rate, top pages, sources and devices

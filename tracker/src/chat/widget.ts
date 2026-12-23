@@ -281,6 +281,14 @@ export class ChatWidget {
       this.email = data.person?.email || this.email;
       this.unread = data.conversation?.unread_visitor || 0;
       this.agentReadAt = data.conversation?.agent_last_read_at ? Date.parse(data.conversation.agent_last_read_at) : 0;
+      const last = this.messages[this.messages.length - 1];
+      if (this.unread > 0 && last?.sender === 'agent' && !this.isOpen) {
+        this.nudge = {
+          title: last.agent_name || this.w.teamName,
+          body: last.body,
+          avatar: avatar(last.agent_name || this.w.teamName, last.agent_avatar ?? null, 'sm'),
+        };
+      }
     } catch {}
     this.loaded = true;
     this.render();
